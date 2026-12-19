@@ -12,3 +12,11 @@
 module sync_fifo #(
     parameter int WIDTH = 32,
     parameter int DEPTH = 8
+    )(
+    // input
+    input logic clk,
+    input logic rst,
+    input logic valid_i,
+    input logic [WIDTH-1:0] data_i,
+    input logic ready_i,
+
