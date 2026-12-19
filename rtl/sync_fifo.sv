@@ -32,3 +32,23 @@ module sync_fifo #(
     localparam int ADDR_W = $clog2(DEPTH);
     localparam int COUNT_W = $clog2(DEPTH + 1);
 
+    // memory arr
+    logic [WIDTH-1:0] mem [0:DEPTH-1];
+
+    // pointers and counter
+    logic [ADDR_W-1:0] wr_ptr;
+    logic [ADDR_W-1:0] rd_ptr;
+    logic [COUNT_W-1:0] count;//size already in use
+
+    // control signals
+    logic do_wr;
+    logic do_rd;
+
+    // assigns 
+    assign full_o = (count == COUNT_W'(DEPTH));
+    assign empty_o = (count == '0);
+    assign ready_o = !full_o;
+    assign valid_o = !empty_o;
+    assign do_wr = valid_i && ready_o;
+    assign do_rd = valid_o && ready_i;
+    assign data_o = mem[rd_ptr];
