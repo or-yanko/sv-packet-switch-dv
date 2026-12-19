@@ -194,3 +194,4 @@ __pycache__/
 *.fst
 *.xml
 .pytest_cache/
+.DS_Store
