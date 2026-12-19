@@ -6,3 +6,4 @@
 // Description : Parameterized synchronous FWFT FIFO with valid/ready interface.
 //               Supports simultaneous read and write on the same clock cycle.
 // =============================================================================
+    parameter int DEPTH = 8
