@@ -65,3 +65,16 @@ module sync_fifo #(
             if(do_wr)begin
                 mem[wr_ptr] <= data_i;
                 wr_ptr <= (ADDR_W'(DEPTH - 1) == wr_ptr) ? '0 : (wr_ptr + ADDR_W'(1));
+            end
+            if(do_rd)begin
+                rd_ptr <= (ADDR_W'(DEPTH - 1) == rd_ptr) ? '0 : (rd_ptr + ADDR_W'(1));
+            end
+
+            case ({do_wr, do_rd})//update count
+                2'b10:   count <= count + COUNT_W'(1);
+                2'b01:   count <= count - COUNT_W'(1);
+                default: ;
+            endcase
+        end
+    end
+endmodule
