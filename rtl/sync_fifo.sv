@@ -20,3 +20,15 @@ module sync_fifo #(
     input logic [WIDTH-1:0] data_i,
     input logic ready_i,
 
+    //output
+    output logic ready_o,
+    output logic [WIDTH-1:0] data_o,
+    output logic valid_o,
+    output logic full_o,
+    output logic empty_o
+
+    );
+    // local params
+    localparam int ADDR_W = $clog2(DEPTH);
+    localparam int COUNT_W = $clog2(DEPTH + 1);
+
