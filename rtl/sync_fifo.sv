@@ -52,3 +52,16 @@ module sync_fifo #(
     assign do_wr = valid_i && ready_o;
     assign do_rd = valid_o && ready_i;
     assign data_o = mem[rd_ptr];
+    
+    //reading and writing every clock , reseting
+    always_ff @(posedge clk, posedge rst) begin
+        if (rst)begin
+            wr_ptr <= '0;
+            rd_ptr <= '0;
+            count <= '0;
+        end
+        else begin
+            //update ptr and write data if necesary
+            if(do_wr)begin
+                mem[wr_ptr] <= data_i;
+                wr_ptr <= (ADDR_W'(DEPTH - 1) == wr_ptr) ? '0 : (wr_ptr + ADDR_W'(1));
