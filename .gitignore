@@ -179,3 +179,18 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# Simulation & Waveform artifacts
+sim_build/
+*.vcd
+*.fst
+*.xml
+.pytest_cache/
+
+
+.venv/
+sim_build/
+__pycache__/
+*.vcd
+*.fst
+*.xml
+.pytest_cache/
