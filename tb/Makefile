@@ -5,4 +5,3 @@
 #
 # Description : cocotb simulation Makefile for Verilator. Selects the target
 #               module and test via TEST (fifo, arbiter, crossbar, switch).
-# ==============================================================================
