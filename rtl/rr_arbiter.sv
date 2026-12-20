@@ -12,3 +12,11 @@
 module rr_arbiter #(
     parameter int NUM_OF_FIFO = 4
     )(
+    // input
+    input logic clk,
+    input logic rst,
+    input logic [NUM_OF_FIFO-1:0]req_i,
+
+    //output
+    output logic [NUM_OF_FIFO-1:0]grant_o
+    );
