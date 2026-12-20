@@ -30,3 +30,9 @@ async def reset_dut(dut, cycles=2):
     dut.data_i.value = 0
     dut.ready_i.value = 0
     for _ in range(cycles):
+        await RisingEdge(dut.clk)
+    # Lower reset on falling edge so it is stable before the next rising edge.
+    await FallingEdge(dut.clk)
+    dut.rst.value = 0
+
+
