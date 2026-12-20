@@ -27,3 +27,8 @@ module rr_arbiter #(
 
     assign grant_o = 4'b0;
 
+    always @(posedge clk , posedge rst) begin
+        if(rst) begin
+            ptr <= '0;
+            grant_o <= '0;
+        end
