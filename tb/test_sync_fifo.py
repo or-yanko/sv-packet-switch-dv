@@ -25,3 +25,8 @@ async def reset_dut(dut, cycles=2):
     Assumes a running clock on `dut.clk`; returns with `rst=0` and all inputs cleared.
     """
     # Turn on reset and clear inputs so nothing writes or reads.
+    dut.rst.value = 1
+    dut.valid_i.value = 0
+    dut.data_i.value = 0
+    dut.ready_i.value = 0
+    for _ in range(cycles):
