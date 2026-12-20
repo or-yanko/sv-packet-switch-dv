@@ -19,3 +19,9 @@ from cocotb.triggers import FallingEdge, RisingEdge
 WIDTH = 32
 DEPTH = 8
 
+
+async def reset_dut(dut, cycles=2):
+    """Apply active-high reset for `cycles` clock edges and release on falling edge.
+    Assumes a running clock on `dut.clk`; returns with `rst=0` and all inputs cleared.
+    """
+    # Turn on reset and clear inputs so nothing writes or reads.
