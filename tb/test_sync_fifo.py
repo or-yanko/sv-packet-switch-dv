@@ -51,3 +51,9 @@ def check_flags(dut, count):
         1 if count < DEPTH else 0
     ), f"count={count}, ready_o={dut.ready_o.value}"
 
+@cocotb.test()
+async def test_reset(dut):
+    """Verify FIFO status flags report an empty state after reset."""
+    Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    await reset_dut(dut)
+    check_flags(dut, count=0)
