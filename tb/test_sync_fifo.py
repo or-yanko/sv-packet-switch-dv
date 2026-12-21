@@ -145,3 +145,10 @@ async def test_random(dut):
     model = deque()
 
     for _ in range(500):
+        check_flags(dut, count=len(model))
+        if model:
+            assert dut.data_o.value.to_unsigned() == model[0]
+
+        valid_i = rng.randint(0, 1)
+        ready_i = rng.randint(0, 1)
+        data_i = rng.getrandbits(WIDTH)
