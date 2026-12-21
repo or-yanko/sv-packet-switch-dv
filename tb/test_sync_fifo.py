@@ -73,3 +73,20 @@ async def test_fill_and_drain(dut):
     for i, w in enumerate(words):
         check_flags(dut, count=i)
         dut.valid_i.value = 1
+        dut.data_i.value = w
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+        assert dut.data_o.value.to_unsigned() == words[0]
+
+    # Try writing when full; the new word must be ignored.
+    check_flags(dut, count=DEPTH)
+    dut.valid_i.value = 1
+    dut.data_i.value = 0xDEADBEEF
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=DEPTH)
+    assert dut.data_o.value.to_unsigned() == words[0]
+
+    # Read all words out and check they come out in the same order.
+    dut.valid_i.value = 0
+    dut.ready_i.value = 1
