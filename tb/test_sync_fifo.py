@@ -122,3 +122,13 @@ async def test_simultaneous_rw(dut):
         await FallingEdge(dut.clk)
 
     # Read and write together for 3 * DEPTH cycles so pointers wrap back to 0.
+    dut.valid_i.value = 1
+    dut.ready_i.value = 1
+    for i in range(half, half + DEPTH * 3):
+        check_flags(dut, count=half)
+        assert dut.data_o.value.to_unsigned() == model[0]
+        dut.data_i.value = i
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+        model.popleft()
+        model.append(i)
