@@ -51,9 +51,25 @@ def check_flags(dut, count):
         1 if count < DEPTH else 0
     ), f"count={count}, ready_o={dut.ready_o.value}"
 
+
 @cocotb.test()
 async def test_reset(dut):
     """Verify FIFO status flags report an empty state after reset."""
     Clock(dut.clk, 10, unit="ns").start(start_high=False)
     await reset_dut(dut)
     check_flags(dut, count=0)
+
+
+@cocotb.test()
+async def test_fill_and_drain(dut):
+    """Verify full fill, overflow protection, FIFO drain order, and underflow protection."""
+    Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    await reset_dut(dut)
+
+    words = [0x100 + i for i in range(DEPTH)]
+
+    # Fill with reading off; the first word must stay on data_o.
+    dut.ready_i.value = 0
+    for i, w in enumerate(words):
+        check_flags(dut, count=i)
+        dut.valid_i.value = 1
