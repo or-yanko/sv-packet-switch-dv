@@ -31,12 +31,6 @@ module rr_arbiter #(
         if(rst) begin
             ptr <= '0;
             grant_o <= '0;
-        end
-        else begin //==================================continue fix here==================================
-            for (int i = 0;i< NUM_OF_FIFO;i=i+1) begin
-                if ((grant_o == 4'b0) && req_i[ptr])
-                    grant_o[ptr]=1'b1;
-                ptr= (ptr==2'b11)? 0 : ptr+1;
 
             end
         end
