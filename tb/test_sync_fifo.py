@@ -90,3 +90,14 @@ async def test_fill_and_drain(dut):
     # Read all words out and check they come out in the same order.
     dut.valid_i.value = 0
     dut.ready_i.value = 1
+    for i, expected in enumerate(words):
+        check_flags(dut, count=DEPTH - i)
+        assert dut.data_o.value.to_unsigned() == expected
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+
+    # Try reading when empty; count must stay at 0.
+    check_flags(dut, count=0)
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=0)
