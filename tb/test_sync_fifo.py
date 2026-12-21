@@ -36,3 +36,18 @@ async def reset_dut(dut, cycles=2):
     dut.rst.value = 0
 
 
+def check_flags(dut, count):
+    """Assert `empty_o`, `full_o`, `valid_o`, and `ready_o` match expected occupancy `count`."""
+    assert dut.empty_o.value == (
+        1 if count == 0 else 0
+    ), f"count={count}, empty_o={dut.empty_o.value}"
+    assert dut.full_o.value == (
+        1 if count == DEPTH else 0
+    ), f"count={count}, full_o={dut.full_o.value}"
+    assert dut.valid_o.value == (
+        1 if count > 0 else 0
+    ), f"count={count}, valid_o={dut.valid_o.value}"
+    assert dut.ready_o.value == (
+        1 if count < DEPTH else 0
+    ), f"count={count}, ready_o={dut.ready_o.value}"
+
