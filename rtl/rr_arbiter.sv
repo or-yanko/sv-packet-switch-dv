@@ -46,6 +46,8 @@ module rr_arbiter #(
 
             end
         end
+        grant_o <= g;
+        ptr <=p;
         
     end
 
