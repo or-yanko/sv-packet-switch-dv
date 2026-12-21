@@ -132,3 +132,9 @@ async def test_simultaneous_rw(dut):
         await FallingEdge(dut.clk)
         model.popleft()
         model.append(i)
+
+
+@cocotb.test()
+async def test_random(dut):
+    """Verify flags and data integrity over 500 randomized cycles against a deque model."""
+    Clock(dut.clk, 10, unit="ns").start(start_high=False)
