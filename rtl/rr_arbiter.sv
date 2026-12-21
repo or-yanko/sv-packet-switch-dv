@@ -31,6 +31,18 @@ module rr_arbiter #(
         if(rst) begin
             ptr <= '0;
             grant_o <= '0;
+        end else begin 
+            logic [NUM_OF_FIFO-1:0] g;
+            logic [PTR_WIDTH-1:0] p;
+
+            g = '0;
+            p = ptr;
+
+
+            for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
+                if ((g == '0) && req_i[p])
+                    g[p] = 1'b1;
+                p = ((ptr == PTR_W'(NUM_OF_FIFO - 1))? '0 : (PTR_W'(p) + 1));
 
             end
         end
