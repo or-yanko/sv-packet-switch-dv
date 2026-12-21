@@ -101,3 +101,24 @@ async def test_fill_and_drain(dut):
     await RisingEdge(dut.clk)
     await FallingEdge(dut.clk)
     check_flags(dut, count=0)
+
+
+@cocotb.test()
+async def test_simultaneous_rw(dut):
+    """Verify concurrent read and write operations across multiple pointer wrap-arounds."""
+    Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    await reset_dut(dut)
+
+    model = deque()
+    half = DEPTH // 2
+
+    # Write half first so the FIFO is not empty.
+    dut.ready_i.value = 0
+    for i in range(half):
+        dut.valid_i.value = 1
+        dut.data_i.value = i
+        model.append(i)
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+
+    # Read and write together for 3 * DEPTH cycles so pointers wrap back to 0.
