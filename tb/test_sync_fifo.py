@@ -152,3 +152,109 @@ async def test_random(dut):
         valid_i = rng.randint(0, 1)
         ready_i = rng.randint(0, 1)
         data_i = rng.getrandbits(WIDTH)
+
+        dut.valid_i.value = valid_i
+        dut.ready_i.value = ready_i
+        dut.data_i.value = data_i
+
+        # Save handshake before the rising edge updates ready_o and valid_o.
+        do_wr = valid_i == 1 and dut.ready_o.value == 1
+        do_rd = ready_i == 1 and dut.valid_o.value == 1
+
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+
+        if do_rd:
+            model.popleft()
+        if do_wr:
+            model.append(data_i)
+
+
+@cocotb.test()
+async def test_mid_reset(dut):
+    """Verify reset clears active pointers and takes priority over read/write requests."""
+    Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    await reset_dut(dut)
+
+    # Write 3 words and read 1 so both pointers move away from 0.
+    dut.ready_i.value = 0
+    dut.valid_i.value = 1
+    for w in (0xA1, 0xA2, 0xA3):
+        dut.data_i.value = w
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+
+    dut.valid_i.value = 0
+    dut.ready_i.value = 1
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=2)
+
+    # Turn on reset while read and write are active; reset must take priority.
+    dut.rst.value = 1
+    dut.valid_i.value = 1
+    dut.data_i.value = 0xBAD
+    dut.ready_i.value = 1
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=0)
+
+    dut.rst.value = 0
+    dut.valid_i.value = 0
+    dut.ready_i.value = 0
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=0)
+
+    # Write one new word and check it shows up right away, not old data.
+    dut.valid_i.value = 1
+    dut.data_i.value = 0xB001
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=1)
+    assert dut.data_o.value.to_unsigned() == 0xB001
+
+
+@cocotb.test()
+async def test_simultaneous_rw_boundaries(dut):
+    """Verify simultaneous read and write behavior when the FIFO is empty and when full."""
+    Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    await reset_dut(dut)
+
+    words = [0x1111] + [0x2000 + i for i in range(1, DEPTH)]
+
+    # Empty FIFO with both read and write on: only the write should happen.
+    check_flags(dut, count=0)
+    dut.valid_i.value = 1
+    dut.ready_i.value = 1
+    dut.data_i.value = words[0]
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+    check_flags(dut, count=1)
+    assert dut.data_o.value.to_unsigned() == words[0]
+
+    # Fill the rest of the FIFO.
+    dut.ready_i.value = 0
+    for w in words[1:]:
+        dut.data_i.value = w
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+    check_flags(dut, count=DEPTH)
+    assert dut.data_o.value.to_unsigned() == words[0]
+
+    # Full FIFO with both read and write on: only the read should happen.
+    dut.valid_i.value = 1
+    dut.ready_i.value = 1
+    dut.data_i.value = 0xDEAD
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+
+    # Drain the rest to confirm 0xDEAD was not stored.
+    dut.valid_i.value = 0
+    dut.ready_i.value = 1
+    for i, expected in enumerate(words[1:]):
+        check_flags(dut, count=DEPTH - 1 - i)
+        assert dut.data_o.value.to_unsigned() == expected
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+    check_flags(dut, count=0)
