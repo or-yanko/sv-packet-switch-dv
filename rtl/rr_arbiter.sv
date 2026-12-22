@@ -40,15 +40,16 @@ module rr_arbiter #(
 
 
             for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
-                if ((g == '0) && req_i[p])
-                    g[p] = 1'b1;
-                p = ((ptr == PTR_W'(NUM_OF_FIFO - 1))? '0 : (PTR_W'(p) + 1));
+                if (g == '0) begin 
+                    if(req_i[p])
+                        g[p] = 1'b1;
+                    p = ((p == PTR_WIDTH'(NUM_OF_FIFO - 1))? '0 : (PTR_WIDTH'(p + 1)));
+                end
+            end    
+            grant_o <= g;
+            ptr <=p;
 
-            end
-        end
-        grant_o <= g;
-        ptr <=p;
-        
+        end        
     end
 
 endmodule
