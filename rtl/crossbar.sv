@@ -29,3 +29,7 @@ module crossbar #(
         out_valid_o = '0;
         in_ready_o  = '0;
 
+        for (int i = 0; i < NUM_PORTS; i = i + 1) begin
+            for (int j = 0; j < NUM_PORTS; j = j + 1) begin
+                if (grant_i[j * NUM_PORTS + i]) begin //got granted to go from fifo i to out j
+                    out_data_o[j * DATA_WIDTH +: DATA_WIDTH] = in_data_i[i * DATA_WIDTH +: DATA_WIDTH];
