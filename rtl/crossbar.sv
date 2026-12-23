@@ -23,3 +23,9 @@ module crossbar #(
     output logic [NUM_PORTS-1:0] out_valid_o, //update valid
     output logic [NUM_PORTS-1:0] in_ready_o //update ready
     );
+
+    always @(*) begin
+        out_data_o  = '0;
+        out_valid_o = '0;
+        in_ready_o  = '0;
+
