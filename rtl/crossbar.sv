@@ -19,3 +19,7 @@ module crossbar #(
     input logic [NUM_PORTS*NUM_PORTS-1:0] grant_i, //which ff got granted to go out
 
     //output
+    output logic [NUM_PORTS*DATA_WIDTH-1:0] out_data_o, //data go outside from the switch
+    output logic [NUM_PORTS-1:0] out_valid_o, //update valid
+    output logic [NUM_PORTS-1:0] in_ready_o //update ready
+    );
