@@ -11,3 +11,11 @@
 module crossbar #(
     parameter int NUM_PORTS = 4,
     parameter int DATA_WIDTH = 32
+    )(
+    // input
+    input logic [NUM_PORTS*DATA_WIDTH-1:0] in_data_i, //data of 4 fifos as 1 long arr. 0->[ff1|ff2|ff3|ff4]->131
+    input logic [NUM_PORTS-1:0] in_valid_i, 
+    input logic [NUM_PORTS-1:0] out_ready_i, 
+    input logic [NUM_PORTS*NUM_PORTS-1:0] grant_i, //which ff got granted to go out
+
+    //output
