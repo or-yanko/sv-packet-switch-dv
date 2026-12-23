@@ -33,3 +33,11 @@ module crossbar #(
             for (int j = 0; j < NUM_PORTS; j = j + 1) begin
                 if (grant_i[j * NUM_PORTS + i]) begin //got granted to go from fifo i to out j
                     out_data_o[j * DATA_WIDTH +: DATA_WIDTH] = in_data_i[i * DATA_WIDTH +: DATA_WIDTH];
+                    out_valid_o[j] = in_valid_i[i];
+                    in_ready_o[i] = out_ready_i[j];
+                end
+            end
+        end
+    end
+
+endmodule
