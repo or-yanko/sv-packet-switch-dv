@@ -54,6 +54,5 @@ module rr_arbiter #(
                 end
             end
         end
-    end
-    
+    end    
 endmodule
