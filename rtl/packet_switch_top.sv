@@ -57,3 +57,11 @@ module packet_switch_top #(
                 .valid_o (fifo_valid_o[i]),
                 .full_o  (),
                 .empty_o ()
+                );
+        end
+    endgenerate
+
+    // build req arr
+    always @(*) begin
+        req = '0;
+        for (int i = 0; i < NUM_PORTS; i = i + 1) begin
