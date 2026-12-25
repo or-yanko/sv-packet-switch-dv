@@ -65,3 +65,11 @@ module packet_switch_top #(
     always @(*) begin
         req = '0;
         for (int i = 0; i < NUM_PORTS; i = i + 1) begin
+            for (int j = 0; j < NUM_PORTS; j = j + 1) begin
+                req[i * NUM_PORTS + j] = fifo_valid_o[j] && (fifo_data_o[j * DATA_WIDTH +DEST_LSB +: DEST_PORT_W] == DEST_PORT_W'(i)); // put in cell 1 if its valid and if the destination match index
+            end
+        end
+    end
+
+    // input round robin arbiter
+    generate
