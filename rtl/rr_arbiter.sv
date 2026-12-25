@@ -44,7 +44,7 @@ module rr_arbiter #(
     end
 
     always_ff @(posedge clk, posedge rst) begin
-        if (rst) begin
+        if (rst) 
             out_ff <= '0;
         else begin
             for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
