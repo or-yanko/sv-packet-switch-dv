@@ -73,3 +73,11 @@ module packet_switch_top #(
 
     // input round robin arbiter
     generate
+        for (genvar i = 0; i<NUM_PORTS; i = i + 1) begin : generate_rr_arbiter
+            rr_arbiter #(
+                .NUM_OF_FIFO(NUM_PORTS)
+            ) u_arbiter(
+                .clk(clk),
+                .rst(rst),
+                .req_i(req[i * NUM_PORTS +: NUM_PORTS]),
+                .grant_o(grant[i * NUM_PORTS +: NUM_PORTS])
