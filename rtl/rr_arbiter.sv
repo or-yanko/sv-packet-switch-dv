@@ -24,20 +24,6 @@ module rr_arbiter #(
     );
 
     localparam int PTR_WIDTH = (NUM_OF_FIFO > 1) ? $clog2(NUM_OF_FIFO) : 1;
-    logic [PTR_WIDTH-1:0] ptr;
-
-    always @(posedge clk , posedge rst) begin
-        if(rst) begin
-            ptr <= '0;
-            grant_o <= '0;
-        end else begin 
-            logic [NUM_OF_FIFO-1:0] g;
-            logic [PTR_WIDTH-1:0] p;
-
-            g = '0;
-            p = ptr;
-
-
             for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
                 if (g == '0) begin 
                     if(req_i[p])
