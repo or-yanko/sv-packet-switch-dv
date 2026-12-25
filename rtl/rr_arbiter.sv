@@ -46,8 +46,12 @@ module rr_arbiter #(
     always_ff @(posedge clk, posedge rst) begin
         if (rst) begin
             out_ff <= '0;
-        end else begin
-            out_ff <= in_ff;
+        else begin
+            for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
+                if (grant_o[i]) begin
+                    out_ff <= (i == NUM_OF_FIFO - 1) ? '0 : PTR_WIDTH'(i + 1);
+                end
+            end
         end
     end
     
