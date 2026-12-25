@@ -88,3 +88,6 @@ module packet_switch_top #(
     //input crossbar
     crossbar #(
         .NUM_PORTS(NUM_PORTS),
+        .DATA_WIDTH(DATA_WIDTH)
+    )u_crossbar(
+        .in_data_i(fifo_data_o),
