@@ -24,6 +24,13 @@ module rr_arbiter #(
     );
 
     localparam int PTR_WIDTH = (NUM_OF_FIFO > 1) ? $clog2(NUM_OF_FIFO) : 1;
+    logic [PTR_WIDTH-1:0] out_ff;
+    logic [PTR_WIDTH-1:0] in_ff;
+    logic [PTR_WIDTH-1:0] p;
+    always_comb begin
+        grant_o = '0;
+        in_ff = out_ff;
+        p = out_ff;
 
         end        
     end
