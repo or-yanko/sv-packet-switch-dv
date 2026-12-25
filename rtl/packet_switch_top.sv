@@ -28,3 +28,12 @@ module packet_switch_top #(
     output logic [NUM_PORTS-1:0] out_valid_o
 );
     localparam int DEST_PORT_W   = $clog2(NUM_PORTS);          // 2 bits for 4 ports
+    localparam int DEST_LSB = DATA_WIDTH - 1 - DEST_PORT_W;    // 30 for DATA_WIDTH=33 -> dest is [31:30]
+
+    // internal wires
+    logic [NUM_PORTS*DATA_WIDTH-1:0] fifo_data_o;
+    logic [NUM_PORTS-1:0] fifo_valid_o;
+    logic [NUM_PORTS-1:0] fifo_ready_i;
+
+    logic [NUM_PORTS*NUM_PORTS-1:0]  req;
+    logic [NUM_PORTS*NUM_PORTS-1:0]  grant; 
