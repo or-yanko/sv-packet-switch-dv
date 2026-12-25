@@ -43,4 +43,12 @@ module rr_arbiter #(
         end
     end
 
+    always_ff @(posedge clk, posedge rst) begin
+        if (rst) begin
+            out_ff <= '0;
+        end else begin
+            out_ff <= in_ff;
+        end
+    end
+    
 endmodule
