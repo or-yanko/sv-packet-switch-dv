@@ -8,3 +8,11 @@
 //               Word format (33-bit): [32]=last, [31:30]=dest, [29:0]=payload.
 // =============================================================================
 
+`timescale 1ns / 1ps // simulation timing: 1ns per time unit, 1ps rounding precision.
+
+module packet_switch_top #(
+    parameter int NUM_PORTS  = 4,
+    parameter int DATA_WIDTH = 33,
+    parameter int FIFO_DEPTH = 8
+)(
+    // input
