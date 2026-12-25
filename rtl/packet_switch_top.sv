@@ -50,3 +50,10 @@ module packet_switch_top #(
                 .clk(clk),
                 .rst(rst),
                 .valid_i(in_valid_i[i]),
+                .data_i(in_data_i[i*DATA_WIDTH +: DATA_WIDTH]),
+                .ready_i(fifo_ready_i[i]),
+                .ready_o(in_ready_o[i]),
+                .data_o  (fifo_data_o[i*DATA_WIDTH +: DATA_WIDTH]),
+                .valid_o (fifo_valid_o[i]),
+                .full_o  (),
+                .empty_o ()
