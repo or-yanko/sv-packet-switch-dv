@@ -43,6 +43,7 @@ module rr_arbiter #(
         end
     end
 
+    // when clock goes up, make the pointer(stored inside the ff [0-3]) the next place
     always_ff @(posedge clk, posedge rst) begin
         if (rst) 
             out_ff <= '0;
