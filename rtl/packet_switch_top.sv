@@ -16,3 +16,9 @@ module packet_switch_top #(
     parameter int FIFO_DEPTH = 8
 )(
     // input
+    input  logic clk,
+    input  logic rst,
+    input  logic [NUM_PORTS*DATA_WIDTH-1:0] in_data_i,    // {in3, in2, in1, in0}
+    input  logic [NUM_PORTS-1:0] in_valid_i,
+    input  logic [NUM_PORTS-1:0] out_ready_i,
+
