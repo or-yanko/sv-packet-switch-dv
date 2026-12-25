@@ -29,9 +29,6 @@ module rr_arbiter #(
     // 
     always_comb begin
         grant_o = '0;
-        in_ff = out_ff;
-        p = out_ff;
-
         for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
             if (grant_o == '0 && req_i[PTR_WIDTH'((int'(out_ff) + i) % NUM_OF_FIFO)]) begin
                 grant_o[PTR_WIDTH'((int'(out_ff) + i) % NUM_OF_FIFO)] = 1'b1;
