@@ -22,3 +22,9 @@ module packet_switch_top #(
     input  logic [NUM_PORTS-1:0] in_valid_i,
     input  logic [NUM_PORTS-1:0] out_ready_i,
 
+    // output
+    output logic [NUM_PORTS-1:0] in_ready_o,
+    output logic [NUM_PORTS*DATA_WIDTH-1:0] out_data_o,   // {out3, out2, out1, out0}
+    output logic [NUM_PORTS-1:0] out_valid_o
+);
+    localparam int DEST_PORT_W   = $clog2(NUM_PORTS);          // 2 bits for 4 ports
