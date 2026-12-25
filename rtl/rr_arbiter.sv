@@ -24,15 +24,6 @@ module rr_arbiter #(
     );
 
     localparam int PTR_WIDTH = (NUM_OF_FIFO > 1) ? $clog2(NUM_OF_FIFO) : 1;
-            for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
-                if (g == '0) begin 
-                    if(req_i[p])
-                        g[p] = 1'b1;
-                    p = ((p == PTR_WIDTH'(NUM_OF_FIFO - 1))? '0 : (PTR_WIDTH'(p + 1)));
-                end
-            end    
-            grant_o <= g;
-            ptr <=p;
 
         end        
     end
