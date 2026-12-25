@@ -1,4 +1,4 @@
-# 4-Port Packet Switch IP & Automated Verification Environment
+# 4-Port Input-Queued Packet Switch (SystemVerilog RTL)
 
 Synthesizable **4x4 Packet Switch IP core** implemented in **SystemVerilog**, featuring synchronous First-Word Fall-Through (FWFT) input FIFOs, fair round-robin arbitration with packet-level locking, and industry-standard `valid/ready` flow control. Verified with an automated **Python (`cocotb`) + Verilator** testbench.
 
