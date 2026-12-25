@@ -81,3 +81,10 @@ module packet_switch_top #(
                 .rst(rst),
                 .req_i(req[i * NUM_PORTS +: NUM_PORTS]),
                 .grant_o(grant[i * NUM_PORTS +: NUM_PORTS])
+            );
+        end
+    endgenerate
+
+    //input crossbar
+    crossbar #(
+        .NUM_PORTS(NUM_PORTS),
