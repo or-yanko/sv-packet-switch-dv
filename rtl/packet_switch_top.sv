@@ -91,3 +91,12 @@ module packet_switch_top #(
         .DATA_WIDTH(DATA_WIDTH)
     )u_crossbar(
         .in_data_i(fifo_data_o),
+        .in_valid_i(fifo_valid_o),
+        .out_ready_i(out_ready_i),
+        .grant_i(grant),
+        .out_data_o(out_data_o),
+        .out_valid_o(out_valid_o),
+        .in_ready_o(fifo_ready_i)
+    );
+
+endmodule
