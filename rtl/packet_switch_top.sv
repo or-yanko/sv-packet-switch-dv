@@ -43,3 +43,10 @@ module packet_switch_top #(
     // input fifos
     generate 
         for (genvar i = 0; i<NUM_PORTS; i = i + 1) begin : generate_fifo
+            sync_fifo #(
+                .WIDTH(DATA_WIDTH), 
+                .DEPTH(FIFO_DEPTH)
+            )u_fifo(
+                .clk(clk),
+                .rst(rst),
+                .valid_i(in_valid_i[i]),
