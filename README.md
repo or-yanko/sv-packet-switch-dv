@@ -6,11 +6,6 @@
 ![Lint](https://img.shields.io/badge/Verilator%20Lint-Clean%20(-Wall)-brightgreen)
 ![Stage](https://img.shields.io/badge/Status-Stage%201%20RTL%20Complete-orange)
 
-![Status](https://img.shields.io/badge/status-in%20development-blue)
-![Language](https://img.shields.io/badge/RTL-SystemVerilog-0f2942)
-![Verification](https://img.shields.io/badge/DV-Python%20%7C%20cocotb-0369a1)
-![Simulator](https://img.shields.io/badge/simulator-Verilator-success)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ---
 
