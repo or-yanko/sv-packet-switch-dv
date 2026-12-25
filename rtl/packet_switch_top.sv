@@ -37,3 +37,9 @@ module packet_switch_top #(
 
     logic [NUM_PORTS*NUM_PORTS-1:0]  req;
     logic [NUM_PORTS*NUM_PORTS-1:0]  grant; 
+
+
+
+    // input fifos
+    generate 
+        for (genvar i = 0; i<NUM_PORTS; i = i + 1) begin : generate_fifo
