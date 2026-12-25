@@ -23,7 +23,6 @@ module rr_arbiter #(
     output logic [NUM_OF_FIFO-1:0]grant_o
     );
 
-    //ptr
     localparam int PTR_WIDTH = (NUM_OF_FIFO > 1) ? $clog2(NUM_OF_FIFO) : 1;
     logic [PTR_WIDTH-1:0] ptr;
 
