@@ -1,6 +1,10 @@
 # 4-Port Input-Queued Packet Switch (SystemVerilog RTL)
 
-Synthesizable **4x4 Packet Switch IP core** implemented in **SystemVerilog**, featuring synchronous First-Word Fall-Through (FWFT) input FIFOs, fair round-robin arbitration with packet-level locking, and industry-standard `valid/ready` flow control. Verified with an automated **Python (`cocotb`) + Verilator** testbench.
+![Language](https://img.shields.io/badge/HDL-SystemVerilog%20(IEEE%201800)-blue)
+![Architecture](https://img.shields.io/badge/Architecture-4x4%20Input--Queued-teal)
+![Clock Domain](https://img.shields.io/badge/Clock%20Domains-Single%20Synchronous-informational)
+![Lint](https://img.shields.io/badge/Verilator%20Lint-Clean%20(-Wall)-brightgreen)
+![Stage](https://img.shields.io/badge/Status-Stage%201%20RTL%20Complete-orange)
 
 ![Status](https://img.shields.io/badge/status-in%20development-blue)
 ![Language](https://img.shields.io/badge/RTL-SystemVerilog-0f2942)
