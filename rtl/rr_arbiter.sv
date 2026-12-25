@@ -33,12 +33,8 @@ module rr_arbiter #(
         p = out_ff;
 
         for (int i = 0; i < NUM_OF_FIFO; i = i + 1) begin
-            if (grant_o == '0) begin
-                if (req_i[p]) begin
-                    grant_o[p] = 1'b1;
-                    in_ff = (p == PTR_WIDTH'(NUM_OF_FIFO - 1)) ? '0 : (p + PTR_WIDTH'(1));
-                end
-                p = (p == PTR_WIDTH'(NUM_OF_FIFO - 1)) ? '0 : (p + PTR_WIDTH'(1));
+            if (grant_o == '0 && req_i[PTR_WIDTH'((int'(out_ff) + i) % NUM_OF_FIFO)]) begin
+                grant_o[PTR_WIDTH'((int'(out_ff) + i) % NUM_OF_FIFO)] = 1'b1;
             end
         end
     end
