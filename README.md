@@ -22,6 +22,23 @@ A parameterized, synthesizable **4×4 Input-Queued (IQ) Packet Switch** implemen
 3. [Word Format & Flattened Bus Conventions](#3-word-format--flattened-bus-conventions)
    - [3.1 33-Bit Word Bit-Field Layout](#31-33-bit-word-bit-field-layout)
    - [3.2 Flattened Data Bus Mapping (`132-bit`)](#32-flattened-data-bus-mapping-132-bit)
+   - [3.3 Flattened Request & Grant Matrix Mapping (`16-bit`)](#33-flattened-request--grant-matrix-mapping-16-bit)
+4. [Interface Protocol, Timing & Flow Control](#4-interface-protocol-timing--flow-control)
+   - [4.1 `valid` / `ready` Handshake Semantics](#41-valid--ready-handshake-semantics)
+   - [4.2 Latency & Cycle Timing Diagrams](#42-latency--cycle-timing-diagrams)
+   - [4.3 Formal Combinational Loop Analysis](#43-formal-combinational-loop-analysis)
+   - [4.4 Clocking & Reset Strategy](#44-clocking--reset-strategy)
+5. [Detailed RTL Module Reference](#5-detailed-rtl-module-reference)
+   - [5.1 `rtl/packet_switch_top.sv`](#51-rtlpacket_switch_topsv)
+   - [5.2 `rtl/sync_fifo.sv`](#52-rtlsync_fifosv)
+   - [5.3 `rtl/rr_arbiter.sv`](#53-rtlrr_arbitersv)
+   - [5.4 `rtl/crossbar.sv`](#54-rtlcrossbarsv)
+6. [Cycle-by-Cycle Operational Trace](#6-cycle-by-cycle-operational-trace)
+7. [Repository Structure](#7-repository-structure)
+8. [Static Analysis & Verilator Linting](#8-static-analysis--verilator-linting)
+9. [Known Stage 1 Limitations & Engineering Roadmap](#9-known-stage-1-limitations--engineering-roadmap)
+10. [Author](#10-author)
+11. [תיעוד טכני בעברית (Hebrew Technical Documentation)](#11-תיעוד-טכני-בעברית-hebrew-technical-documentation)
 
 This project demonstrates end-to-end **Digital Design (RTL)** and **Design Verification (DV)** workflows commonly used in networking silicon and SoC development:
 - Clean, lint-free synthesizable SystemVerilog (`verilator --Wall --lint-only`).
