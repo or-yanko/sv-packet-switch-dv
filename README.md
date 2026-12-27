@@ -6,6 +6,9 @@
 ![Lint](https://img.shields.io/badge/Verilator%20Lint-Clean%20(-Wall)-brightgreen)
 ![Stage](https://img.shields.io/badge/Status-Stage%201%20RTL%20Complete-orange)
 
+A parameterized, synthesizable **4×4 Input-Queued (IQ) Packet Switch** implemented in SystemVerilog (`rtl/`). The design routes fixed-width words across four independent input ports and four independent output ports within a single synchronous clock domain, using per-input First-Word Fall-Through (FWFT) FIFOs, per-output Round-Robin arbiters, a purely combinational crossbar, and end-to-end `valid`/`ready` backpressure flow control.
+
+> **Current Repository Scope (Stage 1 RTL):** This document covers the complete **Stage 1 SystemVerilog RTL** implementation (`sync_fifo.sv`, `rr_arbiter.sv`, `crossbar.sv`, and `packet_switch_top.sv`), targeting single-word arbitration with a forward-compatible 33-bit word format (including a reserved `last` bit). Stage 2 RTL extensions (multi-word packet grant-locking and `en_i`-gated pointer advancement) and Stage 3 Design Verification (`cocotb` + Verilator scoreboard and coverage) are documented in the [Roadmap](#9-known-stage-1-limitations--engineering-roadmap).
 
 ---
 
