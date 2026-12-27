@@ -52,7 +52,7 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 
 ---
 
-## Architecture Overview
+## 2. System Architecture
 
 The switch routes 32-bit streaming packets across **4 input ports** and **4 output ports**.
 
