@@ -12,7 +12,16 @@ A parameterized, synthesizable **4×4 Input-Queued (IQ) Packet Switch** implemen
 
 ---
 
-## Project Goals
+## Table of Contents
+
+1. [Executive Overview & Key Specifications](#1-executive-overview--key-specifications)
+2. [System Architecture](#2-system-architecture)
+   - [2.1 Top-Level Block Diagram](#21-top-level-block-diagram)
+   - [2.2 Data Path vs. Control Path](#22-data-path-vs-control-path)
+   - [2.3 Architectural Choice: Input-Queued (IQ) Switching](#23-architectural-choice-input-queued-iq-switching)
+3. [Word Format & Flattened Bus Conventions](#3-word-format--flattened-bus-conventions)
+   - [3.1 33-Bit Word Bit-Field Layout](#31-33-bit-word-bit-field-layout)
+   - [3.2 Flattened Data Bus Mapping (`132-bit`)](#32-flattened-data-bus-mapping-132-bit)
 
 This project demonstrates end-to-end **Digital Design (RTL)** and **Design Verification (DV)** workflows commonly used in networking silicon and SoC development:
 - Clean, lint-free synthesizable SystemVerilog (`verilator --Wall --lint-only`).
