@@ -49,6 +49,16 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 | Specification | Value / Configuration | Notes |
 |---|---|---|
 | **Switch Topology** | 4 × 4 Input-Queued (Parameterized `NUM_PORTS`) | Fully parameterized via `NUM_PORTS`, `DATA_WIDTH`, `FIFO_DEPTH` |
+| **Word Width** | `33` bits (`DATA_WIDTH = 33`) | `[32]` `last`, `[31:30]` `dest`, `[29:0]` `payload` |
+| **Input Buffering** | 4 × `sync_fifo` (FWFT, `DEPTH = 8` each) | Total internal buffering: `4 × 8 = 32` words (`1,056` bits) |
+| **Arbitration Policy** | Per-Output Round-Robin (`4 × rr_arbiter`) | Combinational one-hot `grant_o`, registered circular `ptr` |
+| **Switching Fabric** | Purely Combinational `N × N` Crossbar | Bidirectional routing: forward (`data`, `valid`), reverse (`ready`) |
+| **Flow Control** | `valid` / `ready` Handshake (Input & Output) | Zero-drop under backpressure; stalls propagate back to inputs |
+| **Minimum Latency** | `1` clock cycle (input acceptance to output visibility) | Enabled by FWFT FIFO + combinational decode/arbiter/crossbar |
+| **Peak Throughput** | Up to `4` words / clock cycle (`1` per output port) | Achieved when all 4 FIFO heads target distinct outputs |
+| **Clocking** | Single synchronous clock domain (`clk`) | No internal clock multiplication or multi-port RAM required |
+| **Reset** | Asynchronous active-high (`rst`) | Uniform across all sequential blocks (`sync_fifo`, `rr_arbiter`) |
+| **Simulation Timescale** | `` `timescale 1ns / 1ps `` | Consistent across all RTL source files |
 
 ---
 
