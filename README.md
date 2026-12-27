@@ -56,13 +56,6 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 
 ### 2.1 Top-Level Block Diagram
 
-### Packet Format
-| Field | Bits | Description |
-| :--- | :---: | :--- |
-| **Header — Destination Port** | `[1:0]` | Target output port index (`0` to `3`) |
-| **Header — Payload Length** | `[7:2]` | Number of payload words following the header |
-| **Header — Packet ID** | `[31:8]` | Unique identifier used by the scoreboard for tracking |
-| **Payload Beats** | `[31:0]` | Data words; final word asserts `last = 1` |
 
 *(Placeholder: add block diagram image at `docs/architecture.png` once completed)*
 
