@@ -40,11 +40,15 @@ A parameterized, synthesizable **4×4 Input-Queued (IQ) Packet Switch** implemen
 10. [Author](#10-author)
 11. [תיעוד טכני בעברית (Hebrew Technical Documentation)](#11-תיעוד-טכני-בעברית-hebrew-technical-documentation)
 
-This project demonstrates end-to-end **Digital Design (RTL)** and **Design Verification (DV)** workflows commonly used in networking silicon and SoC development:
-- Clean, lint-free synthesizable SystemVerilog (`verilator --Wall --lint-only`).
-- Standardized `valid / ready` streaming interfaces with full downstream backpressure support.
-- Fair multi-port arbitration preventing starvation under heavy 4-to-1 contention.
-- Self-checking Python verification environment (`cocotb`) with randomized traffic and a multi-port scoreboard.
+---
+
+## 1. Executive Overview & Key Specifications
+
+The switch accepts incoming 33-bit words on up to four input ports simultaneously, buffers them in dedicated per-port synchronous FIFOs, decodes the 2-bit destination port embedded in each FIFO head word, resolves output port contention using independent round-robin arbiters, and switches both forward data/valid signals and reverse `ready` backpressure signals through a combinational crossbar.
+
+| Specification | Value / Configuration | Notes |
+|---|---|---|
+| **Switch Topology** | 4 × 4 Input-Queued (Parameterized `NUM_PORTS`) | Fully parameterized via `NUM_PORTS`, `DATA_WIDTH`, `FIFO_DEPTH` |
 
 ---
 
