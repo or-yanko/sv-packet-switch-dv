@@ -136,6 +136,11 @@ This switch implements an **Input-Queued (IQ)** topology rather than an Output-Q
 | **Primary Trade-Off** | Subject to **Head-of-Line (HoL) Blocking** | Immune to HoL blocking |
 
 #### Concrete Head-of-Line (HoL) Blocking Example
+Suppose `FIFO 0` contains two words in sequence:
+- Head word `W0`: `dest = Out 1`
+- Second word `W1`: `dest = Out 2`
+
+If `Out 1` is stalled (`out_ready_i[1] == 0`) or busy serving another input, `W0` remains at the head of `FIFO 0`. Even if `Out 2` is completely idle (`out_ready_i[2] == 1` and no other FIFO targets `Out 2`), `W1` cannot be decoded or forwarded until `W0` is popped. Under uniform i.i.d. random traffic with infinitely large $N$, IQ switches saturate at $(2 - \sqrt{2}) \approx 58.6\%$ throughput (and $\approx 65.5\%$ for $N = 4$). Avoiding HoL blocking without memory speedup requires Virtual Output Queues (VOQs — $N^2$ FIFOs), which is intentionally outside the scope of this compact 4-FIFO architecture.
 
 ---
 
