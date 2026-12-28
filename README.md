@@ -119,6 +119,19 @@ The RTL cleanly partitions the hardware into two distinct structural paths:
 
 2. **Control Path (Destination Decode, Arbitration & Reverse Backpressure):**
 
+### 2.3 Architectural Choice: Input-Queued (IQ) Switching
+
+This switch implements an **Input-Queued (IQ)** topology rather than an Output-Queued (OQ) or Shared-Memory topology for the following hardware engineering reasons:
+
+| Property | Input-Queued (This Design) | Output-Queued (OQ) |
+|---|---|---|
+| **Memory Bandwidth per Port** | `1` write + `1` read per clock cycle (`1×` line rate) | Up to `N` writes + `1` read per clock cycle (`N×` speedup or multi-port RAM) |
+| **Clock Domain Requirement** | Single clock domain (`clk`) | Often requires `N×` internal clock frequency |
+| **Hardware Complexity** | Low: `N` standard 1R1W FIFOs + `N` arbiters + `N×N` crossbar | High: `N` multi-write-port memories or `N×` speedup fabric |
+| **Primary Trade-Off** | Subject to **Head-of-Line (HoL) Blocking** | Immune to HoL blocking |
+
+#### Concrete Head-of-Line (HoL) Blocking Example
+
 ---
 
 ## Repository Structure
