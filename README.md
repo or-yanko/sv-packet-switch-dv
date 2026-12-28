@@ -170,6 +170,7 @@ localparam int DEST_PORT_W = $clog2(NUM_PORTS);            // 2 for NUM_PORTS = 
 localparam int DEST_LSB    = DATA_WIDTH - 1 - DEST_PORT_W; // 30 for DATA_WIDTH = 33 -> bits
 ```
 
+### 3.2 Flattened Data Bus Mapping (`132-bit`)
 
 - [x] **FIFO Basic Tests (`test_fifo.py`):** Reset behavior, write/read ordering, FWFT visibility.
 - [ ] **FIFO Corner Cases:** Full/empty boundaries, simultaneous read/write, sustained backpressure stability.
