@@ -79,6 +79,18 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 |  ==============================> +----------+ ==|===========================> |        | ========>| Out 1
 |  <------------------------------ |  FIFO 1  | <-|---------------------------- |        | <--------| (out_ready_i[1])
 |            in_ready_o[1]         | sync_fifo|   |  |   fifo_ready_i[1]        |crossbar|          |
+|                                  |  Destination Decode (Combinational)   |         | grant[15:0]  |
+|                                  |  Extracts + fifo_valid_o[0:3] |         |              |
+|                                  +---------------------------------------+         |              |
+|                                     |          |          |          |             |              |
+|                                 req[3:0]   req[7:4]   req[11:8]  req        |              |
+|                                     v          v          v          v             |              |
+|                                 +-------+  +-------+  +-------+  +-------+         |              |
+|                                 |rr_arb |  |rr_arb |  |rr_arb |  |rr_arb |         |              |
+|                                 |   0   |  |   1   |  |   2   |  |   3   |         |              |
+|                                 +-------+  +-------+  +-------+  +-------+         |              |
+|                                     |          |          |          |             |              |
+|                                 grant[3:0] grant[7:4] grant[11:8] grant     |              |
 
 *(Placeholder: add block diagram image at `docs/architecture.png` once completed)*
 
