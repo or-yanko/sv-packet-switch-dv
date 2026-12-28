@@ -234,10 +234,7 @@ fifo_ready_i[0]: _____________/‾‾‾‾‾‾‾‾\_________________  (pops
 fifo_ready_i[1]: ______________________/‾‾‾‾‾‾‾‾\________  (pops B at Edge T3)
 ```
 
-### 2. Clone & Configure Virtual Environment
-```bash
-git clone <YOUR_REPO_URL>
-cd sv-packet-switch-dv
+#### Scenario C: Downstream Backpressure Propagation (`out_ready_i[2] = 0`)
 
 ```text
 1. Downstream receiver deasserts out_ready_i[2] = 0.
