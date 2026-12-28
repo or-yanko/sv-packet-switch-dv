@@ -509,9 +509,11 @@ sv-packet-switch-dv/
 
 ### Run Testbench
 ```bash
-source .venv/bin/activate
-cd tb
-make
+verilator --lint-only -Wall --top-module packet_switch_top \
+    rtl/sync_fifo.sv \
+    rtl/rr_arbiter.sv \
+    rtl/crossbar.sv \
+    rtl/packet_switch_top.sv
 ```
 
 ### Static Checks Enforced Across the Codebase
