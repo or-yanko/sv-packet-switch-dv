@@ -110,7 +110,7 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 
 ### 2.2 Data Path vs. Control Path
 
-*(Placeholder: add block diagram image at `docs/architecture.png` once completed)*
+The RTL cleanly partitions the hardware into two distinct structural paths:
 
 ### Core Modules (`rtl/`)
 | File | Description |
