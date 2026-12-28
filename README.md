@@ -151,15 +151,6 @@ If `Out 1` is stalled (`out_ready_i[1] == 0`) or busy serving another input, `W0
 Every word entering, buffered inside, and exiting the switch follows a uniform 33-bit structure (`DATA_WIDTH = 33`):
 
 ```text
-sv-packet-switch-dv/
-├── rtl/                        # Synthesizable SystemVerilog RTL
-│   ├── sync_fifo.sv
-│   ├── rr_arbiter.sv
-│   ├── crossbar.sv
-│   └── packet_switch_top.sv
-├── tb/                         # cocotb Verification Environment
-│   ├── Makefile
-│   ├── test_fifo.py
 │   ├── test_arbiter.py
 │   └── test_switch.py
 ├── docs/                       # Architecture diagrams & waveform captures
