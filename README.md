@@ -514,8 +514,12 @@ cd tb
 make
 ```
 
-### Inspect Waveforms
-Waveform files (`dump.fst` / `dump.vcd`) are automatically generated inside `tb/sim_build/` when `WAVES=1`. Open them directly in VS Code using **VaporView** or **WaveTrace**, or externally via **GTKWave**.
+### Static Checks Enforced Across the Codebase
+- **Zero inferred latches:** All combinational blocks (`always_comb` / `always @(*)`) assign unconditional defaults (`'0`) prior to conditional branches and loops.
+- **Explicit bit-width alignment:** Arithmetic and comparison expressions use explicit SystemVerilog static casts (`ADDR_W'(1)`, `COUNT_W'(DEPTH)`, `DEST_PORT_W'(i)`, `PTR_WIDTH'(NUM_OF_FIFO - 1)`) to eliminate `WIDTHEXPAND` and `WIDTHTRUNC` warnings.
+- **Zero undriven or unused nets:** Every internal bus (`fifo_data_o`, `fifo_valid_o`, `fifo_ready_i`, `req`, `grant`) is fully connected end-to-end.
+- **Scoped lint waiver:** Only `PINCONNECTEMPTY` on `.full_o()` and `.empty_o()` in `packet_switch_top.sv` is locally waived, preserving strict checking everywhere else.
+- **Uniform timescale:** All modules declare `` `timescale 1ns / 1ps `` to prevent `TIMESCALEMOD` warnings.
 
 ---
 
