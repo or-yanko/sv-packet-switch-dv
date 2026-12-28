@@ -66,6 +66,19 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 
 ### 2.1 Top-Level Block Diagram
 
+```text
++---------------------------------------------------------------------------------------------------+
+|                                   packet_switch_top (4x4 IQ Switch)                               |
+|                                                                                                   |
+|  in_data_i[32:0],  in_valid_i[0]       fifo_data_o[32:0],  fifo_valid_o[0]    out_data_o[32:0],   |
+|  ==============================> +----------+ ==============================> +--------+ ========>| Out 0
+|  <------------------------------ |  FIFO 0  | <------------------------------ |        | <--------| (out_ready_i[0])
+|            in_ready_o[0]         | sync_fifo|   |      fifo_ready_i[0]        |        |          |
+|                                  +----------+   |                             |        |          |
+|  in_data_i, in_valid_i[1]                |  fifo_data_o, valid  |        | out_data |
+|  ==============================> +----------+ ==|===========================> |        | ========>| Out 1
+|  <------------------------------ |  FIFO 1  | <-|---------------------------- |        | <--------| (out_ready_i[1])
+|            in_ready_o[1]         | sync_fifo|   |  |   fifo_ready_i[1]        |crossbar|          |
 
 *(Placeholder: add block diagram image at `docs/architecture.png` once completed)*
 
