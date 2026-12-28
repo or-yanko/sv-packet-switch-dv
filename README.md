@@ -79,6 +79,10 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 |  ==============================> +----------+ ==|===========================> |        | ========>| Out 1
 |  <------------------------------ |  FIFO 1  | <-|---------------------------- |        | <--------| (out_ready_i[1])
 |            in_ready_o[1]         | sync_fifo|   |  |   fifo_ready_i[1]        |crossbar|          |
+|                                  +----------+   |  |                          | (Comb. |          |
+|  in_data_i, in_valid_i[2]                |  |  fifo_data_o, val |  4x4)  | out_data |
+|  ==============================> +----------+ ==|==|========================> |        | ========>| Out 2
+|  <------------------------------ |  FIFO 2  | <-|--|------------------------- |        | <--------| (out_ready_i[2])
 |            in_ready_o[2]         | sync_fifo|   |  |  |  fifo_ready_i[2]      |        |          |
 |                                  +----------+   |  |  |                       |        |          |
 |  in_data_i,in_valid_i[3]                |  |  |  fifo_data_o  |        | out_data |
