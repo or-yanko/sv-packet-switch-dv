@@ -530,8 +530,107 @@ verilator --lint-only -Wall --top-module packet_switch_top \
 
 ---
 
-## Waveform Highlights
-*(Placeholder: add screenshots from `docs/` after completing full-switch verification)*
+## 9. Known Stage 1 Limitations & Engineering Roadmap
+
+### Known Limitations in Current Stage 1 RTL
+1. **Single-Word Arbitration (No Multi-Word Packet Locking):**
+   - `rr_arbiter` re-evaluates grants every clock cycle without checking the `last` bit (`[32]`). If two inputs simultaneously transmit multi-word packets to the same output port, words from both packets will interleave on that output. Stage 1 therefore assumes 1-word packets (`last = 1'b1`).
+2. **Arbiter Pointer Advancement During Output Stalls:**
+   - In `rr_arbiter.sv`, `ptr` updates to `next_ptr` on every clock cycle where `req_i != '0`, even if the target output port has `out_ready_i[j] == 0` and no word was actually transferred. Under heavy backpressure, this can rotate priority away from a stalled winner before its word leaves the FIFO.
+3. **Head-of-Line (HoL) Blocking:**
+   - Inherent to the single-FIFO-per-input IQ architecture; a blocked head word stalls subsequent words in the same FIFO regardless of their destination ports.
+4. **Minimum FIFO Depth Constraint (`DEPTH >= 2`):**
+   - `sync_fifo.sv` computes `ADDR_W = $clog2(DEPTH)`. For `DEPTH = 1`, `$clog2(1)` evaluates to `0`, requiring a `(DEPTH > 1) ? $clog2(DEPTH) : 1` guard if single-entry FIFOs are needed.
+
+### Engineering Roadmap
+
+- **Stage 1 — Base 4×4 SystemVerilog RTL *(Completed)***
+  - Parameterized FWFT `sync_fifo`, combinational-grant `rr_arbiter`, combinational `crossbar`, and `packet_switch_top` passing `verilator --lint-only -Wall`.
+- **Stage 2 — Multi-Word Packet Support & Stall-Safe Arbitration *(Next RTL Iteration)***
+  - Add `en_i` input to `rr_arbiter.sv` wired to `out_valid_o[j] && out_ready_i[j]` so `ptr` advances **only** upon completed handshakes.
+  - Add per-output **grant-locking registers** (`locked[j]`, `locked_grant[j]`) inside `packet_switch_top.sv` (or an extended arbiter) that hold a granted input FIFO across consecutive cycles until `out_valid_o[j] && out_ready_i[j] && out_last[j]` is observed—preventing packet interleaving even if the granted FIFO temporarily empties mid-packet.
+- **Stage 3 — Automated Verification Environment (`cocotb` + Verilator)**
+  - Directed tests: uncontested routing, 4-to-1 round-robin fairness, full-FIFO backpressure, reset recovery, and mid-packet stalls.
+  - Constrained-random stress testing with per-`(src, dest)` `deque` reference scoreboard checking ordering, data integrity, and zero packet drop/duplication.
+  - Waveform inspection (`dump.fst` in GTKWave) and Verilator line/toggle/branch code coverage analysis (`verilator_coverage`).
+- **Stage 4 — Synthesis & Architectural Exploration**
+  - Open-source RTL synthesis check (Yosys) to verify gate-level netlist, LUT/FF utilization, and critical combinational path (`fifo -> decode -> arbiter -> crossbar -> fifo`).
+
+---
+
+## 10. Author
+
+**Or Yanko**
+B.Sc. Electrical and Computer Engineering, Ben-Gurion University of the Negev
+
+- **GitHub:** [github.com/or-yanko](https://github.com/or-yanko)
+- **LinkedIn:** [linkedin.com/in/oryanko](https://www.linkedin.com/in/oryanko)
+
+---
+
+## 11. תיעוד טכני בעברית (Hebrew Technical Documentation)
+
+<div dir="rtl">
+
+### סקירה כללית של הפרויקט
+פרויקט זה מממש **מתג חבילות (Packet Switch) בגודל 4×4 בארכיטקטורת Input-Queued** בשפת **SystemVerilog**, בתחום שעון סינכרוני יחיד (`clk`) ועם איפוס א-סינכרוני פעיל-גבוה (`rst`).
+התיעוד הנוכחי מתמקד ב-**שלב 1 של מימוש ה-RTL**: ארבעה מודולים סינתזביליים ופרמטריים שמעבירים מילות מידע ברוחב 33 ביט בין 4 כניסות ל-4 יציאות באמצעות פרוטוקול `valid`/`ready` מלא ומנגנון Backpressure שמונע איבוד מידע.
+
+---
+
+### ארכיטקטורת המערכת וארבעת מודולי ה-RTL
+
+המתג מופרד בצורה ברורה לשני מסלולים — **מסלול נתונים (Data Path)** ו-**מסלול בקרה (Control Path)** — ומורכב מארבעה קבצים בתיקיית `rtl/`:
+
+1. **`rtl/sync_fifo.sv` — תור כניסה סינכרוני במצב FWFT:**
+   - לכל אחת מארבע הכניסות של המתג מוקצה `sync_fifo` ייעודי (`DEPTH = 8`, רוחב פרמטרי `WIDTH` שנדרס ל-`33` ביט מתוך ה-`top`).
+   - המודול עובד במצב **First-Word Fall-Through (FWFT)**: המילה הראשונה בתור מוצגת מיד על `data_o` (`assign data_o = mem[rd_ptr]`) כל עוד התור אינו ריק (`valid_o = !empty_o`). כך ניתן לקרוא את יעד המילה לפני ביצוע הקריאה עצמה, ולהשיג השהיה מינימלית של מחזור שעון אחד בלבד מקצה לקצה.
+   - ניהול התפוסה מבוסס על מונה `count` מפורש ועל חזרה מפורשת ל-`0` ב-`DEPTH - 1`, כך שכל תאי הזיכרון מנוצלים (100% ניצולת גם עבור עומק שאינו חזקה של 2), ומתאפשרת קריאה וכתיבה סימולטנית באותו מחזור שעון.
+
+2. **`rtl/rr_arbiter.sv` — בורר Round-Robin לכל יציאה:**
+   - קיימים 4 מופעים עצמאיים של המודול — אחד לכל פורט יציאה (`Out 0..3`).
+   - כל בורר מקבל וקטור בקשות בן 4 ביטים (`req_i`), סורק במעגל החל ממצביע העדיפות הרשום `ptr`, ומוציא וקטור אישור `grant_o` בפורמט **One-Hot** (ביט אחד דלוק לכל היותר).
+   - **נקודה תכנונית קריטית — `grant_o` צירופי לעומת רשום:** היציאה `grant_o` מחושבת באופן צירופי (`always_comb`) ורק המצביע `ptr` מתעדכן ב-`always_ff`. בשילוב עם `sync_fifo` במצב FWFT, רישום של `grant_o` בשעון היה גורם ל"אישור ישן" (Stale Grant) של מחזור אחד לאחר הוצאת מילה, מה שהיה מנתב את המילה הבאה בתור ליציאה של המילה הקודמת. חישוב צירופי של `grant_o` מונע את התקלה הזו לחלוטין.
+
+3. **`rtl/crossbar.sv` — מטריצת מיתוג צירופית דו-כיוונית (4×4):**
+   - מודול צירופי טהור (`always @(*)`) ללא שעון וללא זיכרון פנימי.
+   - לפני הלולאות כל היציאות מתאפסות ל-`'0` כדי למנוע יצירת Latches וכדי להבטיח שיציאה ללא אישור מוציאה `valid = 0` ו-FIFO ללא אישור מקבל `ready = 0`.
+   - המודול מבצע חיתוך ביטים באמצעות **Indexed Part-Select (`+:`)** ומעביר אותות בשני כיוונים במקביל עבור כל זוג `(FIFO i, Out j)` שקיבל `grant_i[j * NUM_PORTS + i] == 1`:
+     - **קדימה:** מעביר את `data` ואת `valid` מ-`FIFO i` אל `Out j`.
+     - **אחורה (Backpressure):** מעביר את `out_ready_i[j]` מ-`Out j` חזרה אל `fifo_ready_i[i]` (כניסת `ready_i` של `FIFO i`).
+
+4. **`rtl/packet_switch_top.sv` — מודול האינטגרציה הראשי:**
+   - מייצר באמצעות בלוקי `generate for` (`genvar`) ארבעה מופעי `sync_fifo` וארבעה מופעי `rr_arbiter`, ומחבר אותם אל `crossbar`.
+   - מממש בלוק **Destination Decode** צירופי שקורא את ביטי היעד `[31:30]` של המילה בראש כל FIFO (בתנאי ש-`fifo_valid_o == 1`) ובונה את מטריצת הבקשות השטוחה `req[15:0]`.
+
+---
+
+### מבנה המילה (33 ביט) ומיפוי האוטובוסים
+
+* **פורמט המילה (`DATA_WIDTH = 33`):**
+  * ביט `[32]` — **`last`**: שמור עבור תמיכה בחבילות מרובות מילים בשלב 2 (בשלב 1 עובר דרך המתג ללא שינוי).
+  * ביטים `[31:30]` — **`dest`**: כתובת פורט היציאה המבוקש (`0..3`).
+  * ביטים `[29:0]` — **`payload`**: 30 ביטים של מידע.
+* **מיפוי אוטובוסים שטוחים:**
+  * אוטובוסי המידע (`in_data_i`, `fifo_data_o`, `out_data_o`) הם ברוחב `132` ביט (`4 × 33`), כאשר פורט `p` נמצא בטווח `[p*33 +: 33]`.
+  * אוטובוסי הבקרה (`req`, `grant`) הם ברוחב `16` ביט (`4 × 4`), מסודרים לפי פורט יציאה: הבלוק `[j*4 +: 4]` שייך ליציאה `j`, ובתוכו ביט `i` מתייחס ל-`FIFO i`.
+
+---
+
+### מניעת לולאות צירופיות (Combinational Loop Freedom)
+אף על פי שפענוח היעד, יציאת ה-`grant_o` וה-`crossbar` כולם צירופיים, אין במערכת אף לולאה צירופית:
+* כל מסלול קדימה מתחיל ברגיסטרים של ה-FIFO ושל `rr_arbiter.ptr` ומסתיים ביציאות `out_data_o` / `out_valid_o`.
+* מסלול ה-`ready` ההפוך מתחיל בכניסה החיצונית `out_ready_i`, עובר דרך ה-`crossbar`, ונכנס רק אל לוגיקת המצב הבא (כניסות ה-D של הפליפ-פלופים `rd_ptr` ו-`count`) ב-`sync_fifo` — מבלי להשפיע צירופית על `fifo_valid_o`, `fifo_data_o` או `in_ready_o`.
+
+---
+
+### בדיקת Lint סטטית ב-Verilator
+כל קבצי ה-RTL נבדקים באמצעות Verilator עם כלל האזהרות מופעלות (`-Wall`):
+
+```bash
+verilator --lint-only -Wall --top-module packet_switch_top \
+    rtl/sync_fifo.sv rtl/rr_arbiter.sv rtl/crossbar.sv rtl/packet_switch_top.sv
+```
 
 ---
 
