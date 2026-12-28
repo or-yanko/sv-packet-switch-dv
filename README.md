@@ -507,7 +507,12 @@ sv-packet-switch-dv/
 └── README.md                   # Project architecture & RTL specification
 ```
 
-### Run Testbench
+---
+
+## 8. Static Analysis & Verilator Linting
+
+All four RTL source files are validated using **Verilator** with strict warning checks enabled (`-Wall`):
+
 ```bash
 verilator --lint-only -Wall --top-module packet_switch_top \
     rtl/sync_fifo.sv \
