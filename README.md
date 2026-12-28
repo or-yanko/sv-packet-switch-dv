@@ -247,6 +247,28 @@ fifo_ready_i[1]: ______________________/‾‾‾‾‾‾‾‾\________  (pops
    count decrements to 7, and in_ready_o[i] reasserts to 1 on the following cycle.
 ```
 
+### 4.3 Formal Combinational Loop Analysis
+
+Because destination decoding, `rr_arbiter.grant_o`, and `crossbar` are all combinational, verifying the absence of combinational loops is mandatory. Every signal path across `packet_switch_top` starts at a flip-flop output or primary input and terminates at a flip-flop input or primary output:
+
+| Path | Starting Registers / Inputs | Combinational Logic Traversed | Terminating Registers / Outputs |
+|---|---|---|---|
+| **Forward Data/Valid** | `sync_fifo.mem`, `sync_fifo.rd_ptr`, `sync_fifo.count`, `rr_arbiter.ptr` | Destination Decode → `rr_arbiter.grant_o` → `crossbar` | Primary outputs `out_data_o`, `out_valid_o` |
+| **Reverse Ready (Backpressure)** | Primary input `out_ready_i` + `rr_arbiter.grant_o` | `crossbar` → `fifo_ready_i` → `sync_fifo.do_rd` | `sync_fifo.rd_ptr` (D), `sync_fifo.count` (D) |
+| **Input Ready** | `sync_fifo.count` | `full_o = (count == DEPTH)` → `ready_o = !full_o` | Primary output `in_ready_o` |
+| **Input Write** | Primary input `in_valid_i`, `in_data_i` + `sync_fifo.count` | `do_wr = valid_i && ready_o` | `sync_fifo.mem` (D), `sync_fifo.wr_ptr` (D), `sync_fifo.count` (D) |
+| **Arbiter Next-State** | `sync_fifo.mem`, `sync_fifo.rd_ptr`, `sync_fifo.count`, `rr_arbiter.ptr` | Destination Decode → `rr_arbiter.next_ptr` | `rr_arbiter.ptr` (D) |
+
+Notice that `fifo_ready_i` feeds **only** the next-state D-inputs of `sync_fifo` (`rd_ptr`, `count`), and never feeds back combinationally into `fifo_valid_o`, `fifo_data_o`, `in_ready_o`, or `req`. Therefore, the circuit is strictly acyclic (a valid DAG between clock edges).
+
+### 4.4 Clocking & Reset Strategy
+
+- **Single Clock Domain:** All sequential logic (`4 × sync_fifo`, `4 × rr_arbiter`) triggers on `posedge clk`. No CDC synchronizers are needed inside the switch.
+- **Asynchronous Active-High Reset (`rst`):** Every `always_ff` block uses `always_ff @(posedge clk, posedge rst)` with `if (rst)` clearing all state registers immediately upon reset assertion:
+  - `sync_fifo`: `wr_ptr <= '0`, `rd_ptr <= '0`, `count <= '0` (resulting in `empty_o = 1`, `valid_o = 0`, `full_o = 0`, `ready_o = 1`).
+  - `rr_arbiter`: `ptr <= '0` (priority starts at `FIFO 0` after reset release).
+  - `sync_fifo.mem` is intentionally not reset to avoid synthesizing unnecessary reset trees across storage arrays; `mem[rd_ptr]` is gated by `valid_o = !empty_o = 0` until a valid write occurs.
+
 ---
 
 ## Running Lint & Simulations
