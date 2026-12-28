@@ -239,9 +239,15 @@ fifo_ready_i[1]: ______________________/‾‾‾‾‾‾‾‾\________  (pops
 git clone <YOUR_REPO_URL>
 cd sv-packet-switch-dv
 
-python3 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip cocotb pytest
+```text
+1. Downstream receiver deasserts out_ready_i[2] = 0.
+2. crossbar routes out_ready_i[2] (= 0) to fifo_ready_i[i] (= 0) for whichever FIFO i targets Out 2.
+3. sync_fifo[i] sees do_rd = valid_o && ready_i = 0 -> rd_ptr holds, head word stays stable on data_o.
+4. Incoming words continue to write into sync_fifo[i] until count == FIFO_DEPTH (8).
+5. sync_fifo[i] asserts full_o = 1 -> deasserts ready_o = 0 -> in_ready_o[i] = 0.
+6. Upstream transmitter stalls without dropping words.
+7. Once out_ready_i[2] returns to 1, do_rd = 1 pops the head word on the next rising clock edge,
+   count decrements to 7, and in_ready_o[i] reasserts to 1 on the following cycle.
 ```
 
 ---
