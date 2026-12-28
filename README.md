@@ -151,12 +151,11 @@ If `Out 1` is stalled (`out_ready_i[1] == 0`) or busy serving another input, `W0
 Every word entering, buffered inside, and exiting the switch follows a uniform 33-bit structure (`DATA_WIDTH = 33`):
 
 ```text
-│   ├── test_arbiter.py
-│   └── test_switch.py
-├── docs/                       # Architecture diagrams & waveform captures
-├── .gitignore
-├── LICENSE
-└── README.md
+  Bit:    32     31   30   29                                               0
+        +------+---------+---------------------------------------------------+
+        | last |  dest   |                      payload                      |
+        +------+---------+---------------------------------------------------+
+         1 bit    2 bits                        30 bits
 ```
 
 ---
