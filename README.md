@@ -158,7 +158,11 @@ Every word entering, buffered inside, and exiting the switch follows a uniform 3
          1 bit    2 bits                        30 bits
 ```
 
----
+| Field | Bit Range | Width | Encoding / Values | Role in Stage 1 (Current RTL) | Role in Stage 2 (Planned) |
+|---|---|---|---|---|---|
+| **`last`** | `[32]` | `1` bit | `1'b0` = intermediate word<br>`1'b1` = final word of packet | Stored in `sync_fifo` and forwarded intact through `crossbar`; not inspected by arbiters (set to `1'b1` for single-word packets). | Releases the per-output grant lock when `out_valid_o[j] && out_ready_i[j] && out_last[j]` is high. |
+| **`dest`** | `[31:30]` | `2` bits (`$clog2(NUM_PORTS)`) | `2'b00` → `Out 0`<br>`2'b01` → `Out 1`<br>`2'b10` → `Out 2`<br>`2'b11` → `Out 3` | Decoded combinationally from the head of each input FIFO to drive `req[15:0]`. | Decoded on packet start (first word) to select the target output port; subsequent words follow the locked grant. |
+| **`payload`** | `[29:0]` | `30` bits | Arbitrary user data | Stored and forwarded bit-for-bit without modification. | Stored and forwarded bit-for-bit without modification. |
 
 ## Verification Roadmap (`tb/`)
 
