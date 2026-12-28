@@ -139,7 +139,11 @@ This switch implements an **Input-Queued (IQ)** topology rather than an Output-Q
 
 ---
 
-## Repository Structure
+## 3. Word Format & Flattened Bus Conventions
+
+### 3.1 33-Bit Word Bit-Field Layout
+
+Every word entering, buffered inside, and exiting the switch follows a uniform 33-bit structure (`DATA_WIDTH = 33`):
 
 ```text
 sv-packet-switch-dv/
