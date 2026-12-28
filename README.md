@@ -271,7 +271,7 @@ Notice that `fifo_ready_i` feeds **only** the next-state D-inputs of `sync_fifo`
 
 ---
 
-## Running Lint & Simulations
+## 5. Detailed RTL Module Reference
 
 ### 5.1 `rtl/packet_switch_top.sv`
 
