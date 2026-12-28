@@ -661,5 +661,13 @@ verilator --lint-only -Wall --top-module packet_switch_top \
 
 ---
 
-## License
-Distributed under the MIT License. See `LICENSE` for more information.
+### מגבלות ידועות של שלב 1 והשלבים הבאים בפרויקט
+1. **שלב 2 (שדרוג RTL לחבילות מרובות מילים):**
+   - הוספת כניסת `en_i` ל-`rr_arbiter.sv` (מחוברת ל-`out_valid_o[j] && out_ready_i[j]`) כדי ש-`ptr` יתקדם רק בעת השלמת העברה בפועל ולא כשהיציאה ב-stall.
+   - הוספת מנגנון **נעילת `grant` לפי ביט `last` (`[32]`)** כדי שחבילות מרובות מילים ממקורות שונים לא יתערבבו באותה יציאה.
+2. **שלב 3 (סביבת אימות — Design Verification):**
+   - בניית סביבת בדיקות ב-**`cocotb` + Verilator** הכוללת תרחישי בדיקה מכוונים (התנגשויות Round-Robin, מילוי FIFO ו-Backpressure), בדיקות אקראיות מול `scoreboard` מבוסס `deque` לכל זוג `(src, dest)`, בדיקת גלים ב-**GTKWave** (`dump.fst`) ומדידת כיסוי קוד (`verilator_coverage`).
+3. **מגבלה ארכיטקטונית מובנית:**
+   - ארכיטקטורת Input-Queued עם תור בודד לכל כניסה חשופה לחסימת ראש תור (**Head-of-Line Blocking**), כפשרה מודעת לשמירה על תחום שעון יחיד וזיכרונות פשוטים ללא הכפלת תדר.
+
+</div>
