@@ -214,10 +214,24 @@ Because there is one `rr_arbiter` per output port `j`, this layout allows each a
 brew install verilator python git
 ```
 
-**Ubuntu / WSL2:**
-```bash
-sudo apt update
-sudo apt install -y verilator gtkwave python3 python3-pip python3-venv make git
+#### Scenario B: Output Contention (`In 0` and `In 1` both target `Out 0`, `ptr` starts at `0`)
+
+```text
+Cycle:               |   T0   |   T1   |   T2   |   T3   |
+clk:             ____/‾‾‾‾\___/‾‾‾‾\___/‾‾‾‾\___/‾‾‾‾\___
+
+FIFO 0 valid:    _____________/‾‾‾‾‾‾‾‾\_________________  (holds A -> Out 0)
+FIFO 1 valid:    _____________/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\________  (holds B -> Out 0)
+
+arb0.ptr:            |   0    |   0    |   1    |   2    |
+arb0.req_i[3:0]:     |  0000  |  0011  |  0010  |  0000  |
+arb0.grant_o[3:0]:   |  0000  |  0001  |  0010  |  0000  |
+
+out_valid_o[0]:  _____________/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\________
+out_ready_i[0]:  ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+out_data_o[0]:   xxxxxxxxxxxxx|   A    |   B    |xxxxxxxx
+fifo_ready_i[0]: _____________/‾‾‾‾‾‾‾‾\_________________  (pops A at Edge T2)
+fifo_ready_i[1]: ______________________/‾‾‾‾‾‾‾‾\________  (pops B at Edge T3)
 ```
 
 ### 2. Clone & Configure Virtual Environment
