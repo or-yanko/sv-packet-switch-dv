@@ -118,6 +118,11 @@ The RTL cleanly partitions the hardware into two distinct structural paths:
    - The combinational `crossbar` multiplexes `fifo_data_o` and `fifo_valid_o` from each granted input FIFO to the corresponding output port (`out_data_o`, `out_valid_o`).
 
 2. **Control Path (Destination Decode, Arbitration & Reverse Backpressure):**
+   - A combinational decoder inspects `fifo_valid_o[j]` and the 2-bit destination field `[31:30]` of every FIFO head word to generate a 16-bit flattened request matrix `req[15:0]`.
+   - Four independent `rr_arbiter` instances (`u_arbiter[0..3]`), one assigned to each output port, evaluate their respective 4-bit request slices and assert one-hot 4-bit grant vectors (`grant[15:0]`).
+   - Inside `crossbar`, the grant vector simultaneously routes each output port's external `out_ready_i[j]` signal backward to `fifo_ready_i[i]`, which drives `sync_fifo.ready_i`. A FIFO pops its head word on the next rising edge **if and only if** both:
+     - It has a valid word (`fifo_valid_o[i] == 1`), **and**
+     - An output arbiter granted it **and** that output port asserted `out_ready_i[j] == 1` (`fifo_ready_i[i] == 1`).
 
 ### 2.3 Architectural Choice: Input-Queued (IQ) Switching
 
