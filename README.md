@@ -206,7 +206,7 @@ Because there is one `rr_arbiter` per output port `j`, this layout allows each a
 
 ---
 
-## Prerequisites & Setup (macOS / Linux)
+## 4. Interface Protocol, Timing & Flow Control
 
 ### 1. Install Tools
 **macOS (Homebrew):**
