@@ -208,10 +208,37 @@ Because there is one `rr_arbiter` per output port `j`, this layout allows each a
 
 ## 4. Interface Protocol, Timing & Flow Control
 
-### 1. Install Tools
-**macOS (Homebrew):**
-```bash
-brew install verilator python git
+### 4.1 `valid` / `ready` Handshake Semantics
+
+Both the ingress (`in_valid_i` / `in_ready_o`) and egress (`out_valid_o` / `out_ready_i`) interfaces adhere to standard synchronous `valid`/`ready` handshake rules:
+
+- **Input transfer on port `i`:** Occurs on the rising edge of `clk` if and only if `in_valid_i[i] == 1 && in_ready_o[i] == 1`.
+  - `in_ready_o[i]` is driven directly by `!fifo_full[i]`. It depends solely on the internal `count` register of `FIFO i` and does **not** depend combinationally on `in_valid_i[i]` or `out_ready_i`.
+- **Output transfer on port `j`:** Occurs on the rising edge of `clk` if and only if `out_valid_o[j] == 1 && out_ready_i[j] == 1`.
+  - `out_valid_o[j]` is driven from the granted FIFO's `valid_o` through the combinational crossbar. It does **not** depend combinationally on `out_ready_i[j]`.
+- **Simultaneous read and write:** When `FIFO i` is partially full (`0 < count < DEPTH`), a simultaneous write (`do_wr = 1`) and read (`do_rd = 1`) on the same clock edge advances both `wr_ptr` and `rd_ptr` while keeping `count` unchanged. When `FIFO i` is completely full (`count == DEPTH`), `in_ready_o[i] = 0`, so `do_wr` is blocked until a read decrements `count` on a subsequent cycle (preventing combinational `out_ready_i -> in_ready_o` coupling).
+
+### 4.2 Latency & Cycle Timing Diagrams
+
+#### Scenario A: Uncontested Single-Word Transfer (`In 0 -> Out 2`, 1-Cycle Latency)
+
+```text
+Cycle:               |   T0   |   T1   |   T2   |
+clk:             ____/‾‾‾‾\___/‾‾‾‾\___/‾‾‾‾\___
+
+in_valid_i[0]:   ____/‾‾‾‾‾‾‾‾\_________________
+in_ready_o[0]:   ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+in_data_i[0]:    xxxx|  W0(d=2) |xxxxxxxxxxxxxxx
+                     ^-- Edge T1: W0 written into FIFO 0 (count: 0 -> 1)
+
+fifo_valid_o[0]: _____________/‾‾‾‾‾‾‾‾\________
+req[2*4 + 0]:    _____________/‾‾‾‾‾‾‾‾\________
+grant[2*4 + 0]:  _____________/‾‾‾‾‾‾‾‾\________ (combinational)
+
+out_valid_o[2]:  _____________/‾‾‾‾‾‾‾‾\________
+out_ready_i[2]:  ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+out_data_o[2]:   xxxxxxxxxxxxx| W0(d=2) |xxxxxxx
+                              ^-- Edge T2: W0 popped from FIFO 0 (count: 1 -> 0)
 ```
 
 #### Scenario B: Output Contention (`In 0` and `In 1` both target `Out 0`, `ptr` starts at `0`)
