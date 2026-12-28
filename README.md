@@ -172,11 +172,6 @@ localparam int DEST_LSB    = DATA_WIDTH - 1 - DEST_PORT_W; // 30 for DATA_WIDTH 
 
 ### 3.2 Flattened Data Bus Mapping (`132-bit`)
 
-- [x] **FIFO Basic Tests (`test_fifo.py`):** Reset behavior, write/read ordering, FWFT visibility.
-- [ ] **FIFO Corner Cases:** Full/empty boundaries, simultaneous read/write, sustained backpressure stability.
-- [ ] **Arbiter Unit Tests (`test_arbiter.py`):** Fairness under constant 4-port contention, packet-level grant locking.
-- [ ] **Full-Switch Directed Tests (`test_switch.py`):** Point-to-point routing across all input/output port pairs.
-- [ ] **Randomized Stress & Scoreboard:** 1,000+ concurrent random packets, 4-to-1 contention, random downstream `ready=0` injection, zero data loss verification.
 
 ---
 
