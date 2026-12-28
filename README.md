@@ -172,6 +172,37 @@ localparam int DEST_LSB    = DATA_WIDTH - 1 - DEST_PORT_W; // 30 for DATA_WIDTH 
 
 ### 3.2 Flattened Data Bus Mapping (`132-bit`)
 
+Rather than exposing 2D unpacked arrays on module ports (which have uneven support across SystemVerilog simulators, linters, and synthesis tools), multi-port buses are flattened into 1D packed vectors. Individual port slices are accessed using **indexed part-select** (`[port * DATA_WIDTH +: DATA_WIDTH]`).
+
+For `NUM_PORTS = 4` and `DATA_WIDTH = 33`, the flattened buses `in_data_i`, `fifo_data_o`, and `out_data_o` are `132` bits wide (`[131:0]`):
+
+| Port Index (`p`) | Indexed Part-Select Expression | Full Word Bit Range | `last` Bit | `dest` Bits (`[p*33 + 30 +: 2]`) | `payload` Bits |
+|---|---|---|---|---|---|
+| **Port 0** | `[0 * 33 +: 33]` | `[32:0]` | `[32]` | `[31:30]` | `[29:0]` |
+| **Port 1** | `[1 * 33 +: 33]` | `[65:33]` | `[65]` | `[64:63]` | `[62:33]` |
+| **Port 2** | `[2 * 33 +: 33]` | `[98:66]` | `[98]` | `[97:96]` | `[95:66]` |
+| **Port 3** | `[3 * 33 +: 33]` | `[131:99]` | `[131]` | `[130:129]` | `[128:99]` |
+
+Vector concatenation order (MSB to LSB): `{port_3, port_2, port_1, port_0}`.
+
+### 3.3 Flattened Request & Grant Matrix Mapping (`16-bit`)
+
+Both `req[15:0]` and `grant[15:0]` encode a $4 \times 4$ binary matrix packed in **output-major order**:
+
+$$\text{bit\_index}(\text{out\_port } j,\ \text{in\_fifo } i) = j \times \text{NUM\_PORTS} + i$$
+
+Because there is one `rr_arbiter` per output port `j`, this layout allows each arbiter to connect directly to a contiguous 4-bit slice (`[j*4 +: 4]`) without bit-shuffling or transposition logic:
+
+| Output Port (`j`) | Contiguous Slice | Bit `i=0` (`FIFO 0`) | Bit `i=1` (`FIFO 1`) | Bit `i=2` (`FIFO 2`) | Bit `i=3` (`FIFO 3`) | Driven By |
+|---|---|---|---|---|---|---|
+| **Out 0 (`j = 0`)** | `[3:0]` | bit `0` | bit `1` | bit `2` | bit `3` | `u_arbiter[0]` |
+| **Out 1 (`j = 1`)** | `[7:4]` | bit `4` | bit `5` | bit `6` | bit `7` | `u_arbiter[1]` |
+| **Out 2 (`j = 2`)** | `[11:8]` | bit `8` | bit `9` | bit `10` | bit `11` | `u_arbiter[2]` |
+| **Out 3 (`j = 3`)** | `[15:12]` | bit `12` | bit `13` | bit `14` | bit `15` | `u_arbiter[3]` |
+
+**Matrix Invariants:**
+- **Row invariant (per output `j`):** For every output `j`, `grant[j*4 +: 4]` is guaranteed **one-hot or zero** (`$onehot0`) by `rr_arbiter`. At most one input FIFO drives any output port in a given cycle.
+- **Column invariant (per input `i`):** For every input FIFO `i`, its head word has a single 2-bit `dest` value, so at most one bit among `{req[0*4+i], req[1*4+i], req[2*4+i], req[3*4+i]}` can be `1`. Consequently, at most one output arbiter can grant FIFO `i` in a given cycle.
 
 ---
 
