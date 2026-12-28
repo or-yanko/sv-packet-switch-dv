@@ -112,6 +112,12 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 
 The RTL cleanly partitions the hardware into two distinct structural paths:
 
+1. **Data Path (Forward Storage & Switching):**
+   - External input ports `In 0..3` never connect directly to the crossbar. Every incoming word is first written into its dedicated `sync_fifo` instance (`u_fifo[0..3]`) on a rising clock edge when `in_valid_i[i] && in_ready_o[i]` is asserted.
+   - Because `sync_fifo` operates in **First-Word Fall-Through (FWFT)** mode, the oldest stored word is immediately presented on `fifo_data_o` with `fifo_valid_o[i] = 1` without requiring an explicit read-enable strobe prior to inspection.
+   - The combinational `crossbar` multiplexes `fifo_data_o` and `fifo_valid_o` from each granted input FIFO to the corresponding output port (`out_data_o`, `out_valid_o`).
+
+2. **Control Path (Destination Decode, Arbitration & Reverse Backpressure):**
 
 ---
 
