@@ -79,6 +79,15 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 |  ==============================> +----------+ ==|===========================> |        | ========>| Out 1
 |  <------------------------------ |  FIFO 1  | <-|---------------------------- |        | <--------| (out_ready_i[1])
 |            in_ready_o[1]         | sync_fifo|   |  |   fifo_ready_i[1]        |crossbar|          |
+|            in_ready_o[2]         | sync_fifo|   |  |  |  fifo_ready_i[2]      |        |          |
+|                                  +----------+   |  |  |                       |        |          |
+|  in_data_i,in_valid_i[3]                |  |  |  fifo_data_o  |        | out_data |
+|  ==============================> +----------+ ==|==|==|=====================> |        | ========>| Out 3
+|  <------------------------------ |  FIFO 3  | <-|--|--|---------------------- |        | <--------| (out_ready_i[3])
+|            in_ready_o[3]         | sync_fifo|   |  |  |  | fifo_ready_i[3]    +--------+          |
+|                                  +----------+   |  |  |  |                         ^              |
+|                                                 v  v  v  v                         |              |
+|                                  +---------------------------------------+         |              |
 |                                  |  Destination Decode (Combinational)   |         | grant[15:0]  |
 |                                  |  Extracts + fifo_valid_o[0:3] |         |              |
 |                                  +---------------------------------------+         |              |
@@ -91,6 +100,10 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 |                                 +-------+  +-------+  +-------+  +-------+         |              |
 |                                     |          |          |          |             |              |
 |                                 grant[3:0] grant[7:4] grant[11:8] grant     |              |
+|                                     +----------+----------+----------+-------------+              |
++---------------------------------------------------------------------------------------------------+
+```
+
 
 *(Placeholder: add block diagram image at `docs/architecture.png` once completed)*
 
