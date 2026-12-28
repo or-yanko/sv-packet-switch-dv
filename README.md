@@ -273,9 +273,238 @@ Notice that `fifo_ready_i` feeds **only** the next-state D-inputs of `sync_fifo`
 
 ## Running Lint & Simulations
 
-### Syntax & Lint Check
-```bash
-verilator --Wall --lint-only rtl/sync_fifo.sv
+### 5.1 `rtl/packet_switch_top.sv`
+
+Top-level structural integration module that instantiates the four input FIFOs, implements the combinational destination decoder, instantiates the four output round-robin arbiters, and connects them to the combinational crossbar.
+
+#### Parameters & Localparams
+
+| Name | Kind | Default / Formula | Description |
+|---|---|---|---|
+| `NUM_PORTS` | `parameter int` | `4` | Number of switch input and output ports ($N$) |
+| `DATA_WIDTH` | `parameter int` | `33` | Bit width of each data word (`[32]=last`, `[31:30]=dest`, `[29:0]=payload`) |
+| `FIFO_DEPTH` | `parameter int` | `8` | Storage depth (in words) of each input `sync_fifo` |
+| `DEST_PORT_W` | `localparam int` | `$clog2(NUM_PORTS)` (`2`) | Bit width required to encode a destination port index |
+| `DEST_LSB` | `localparam int` | `DATA_WIDTH - 1 - DEST_PORT_W` (`30`) | LSB index of the `dest` field within each word |
+
+#### Port Interface
+
+| Port Name | Direction | Width | Description |
+|---|---|---|---|
+| `clk` | `input` | `1` | System clock (rising-edge triggered) |
+| `rst` | `input` | `1` | Asynchronous active-high reset |
+| `in_data_i` | `input` | `NUM_PORTS * DATA_WIDTH` (`132`) | Flattened input words `{in3, in2, in1, in0}` |
+| `in_valid_i` | `input` | `NUM_PORTS` (`4`) | Per-input valid flags |
+| `out_ready_i` | `input` | `NUM_PORTS` (`4`) | Per-output downstream ready flags |
+| `in_ready_o` | `output` | `NUM_PORTS` (`4`) | Per-input upstream ready flags (`!fifo_full`) |
+| `out_data_o` | `output` | `NUM_PORTS * DATA_WIDTH` (`132`) | Flattened output words `{out3, out2, out1, out0}` |
+| `out_valid_o` | `output` | `NUM_PORTS` (`4`) | Per-output valid flags |
+
+#### Internal Implementation Details
+- **Parameterized Generation:** Uses two `generate for (genvar i = 0; i < NUM_PORTS; i = i + 1)` loops to instantiate `NUM_PORTS` copies of `sync_fifo` (overriding `.WIDTH(DATA_WIDTH)` and `.DEPTH(FIFO_DEPTH)`) and `NUM_PORTS` copies of `rr_arbiter` (overriding `.NUM_OF_FIFO(NUM_PORTS)`).
+- **Destination Decode Logic:**
+  ```systemverilog
+  always @(*) begin
+      req = '0;
+      for (int i = 0; i < NUM_PORTS; i = i + 1) begin
+          for (int j = 0; j < NUM_PORTS; j = j + 1) begin
+              req[i * NUM_PORTS + j] = fifo_valid_o[j] &&
+                  (fifo_data_o[j * DATA_WIDTH + DEST_LSB +: DEST_PORT_W] == DEST_PORT_W'(i));
+          end
+      end
+  end
+  ```
+  Here `i` iterates over output ports (`0..3`) and `j` iterates over input FIFOs (`0..3`). The explicit width cast `DEST_PORT_W'(i)` narrows the 32-bit loop integer `i` to 2 bits to match the extracted destination slice cleanly under `verilator --lint-only -Wall`.
+- **Intentional Unconnected FIFO Flags:** `full_o` and `empty_o` on `u_fifo` are explicitly left unconnected because `ready_o` (`!full_o`) and `valid_o` (`!empty_o`) already convey the identical state. Scoped `/* verilator lint_off PINCONNECTEMPTY */` / `lint_on` directives document this explicitly without globally suppressing the lint check.
+
+---
+
+### 5.2 `rtl/sync_fifo.sv`
+
+Parameterized synchronous **First-Word Fall-Through (FWFT)** circular FIFO with a `valid`/`ready` interface and full support for simultaneous read and write on the same clock cycle.
+
+#### Parameters & Localparams
+
+| Name | Kind | Default / Formula | Description |
+|---|---|---|---|
+| `WIDTH` | `parameter int` | `32` (overridden to `33` in `top`) | Word width in bits |
+| `DEPTH` | `parameter int` | `8` | Number of storable words (must be $\ge 2$) |
+| `ADDR_W` | `localparam int` | `$clog2(DEPTH)` (`3`) | Address bit width for `wr_ptr` and `rd_ptr` |
+| `COUNT_W` | `localparam int` | `$clog2(DEPTH + 1)` (`4`) | Occupancy counter width (represents `0` through `DEPTH` inclusive) |
+
+#### Port Interface
+
+| Port Name | Direction | Width | Description |
+|---|---|---|---|
+| `clk` | `input` | `1` | System clock |
+| `rst` | `input` | `1` | Asynchronous active-high reset |
+| `valid_i` | `input` | `1` | Write request valid |
+| `data_i` | `input` | `WIDTH` | Incoming word to enqueue |
+| `ready_i` | `input` | `1` | Downstream read ready (pop enable when `valid_o == 1`) |
+| `ready_o` | `output` | `1` | Write ready (`!full_o`) |
+| `data_o` | `output` | `WIDTH` | Head word (FWFT: `mem[rd_ptr]`) |
+| `valid_o` | `output` | `1` | Read valid (`!empty_o`) |
+| `full_o` | `output` | `1` | High when `count == DEPTH` |
+| `empty_o` | `output` | `1` | High when `count == 0` |
+
+#### Microarchitectural Mechanics
+- **100% Slot Utilization & Non-Power-of-Two Support:** Instead of sacrificing one slot or relying on MSB wrap-bit comparison (which requires `DEPTH` to be a power of 2), occupancy is tracked explicitly via `count` (`0..DEPTH`), and both pointers wrap explicitly against `DEPTH - 1`:
+  ```systemverilog
+  wr_ptr <= (ADDR_W'(DEPTH - 1) == wr_ptr) ? '0 : (wr_ptr + ADDR_W'(1));
+  rd_ptr <= (ADDR_W'(DEPTH - 1) == rd_ptr) ? '0 : (rd_ptr + ADDR_W'(1));
+  ```
+  This allows arbitrary depths (e.g., `DEPTH = 5, 8, 16`) with zero wasted storage slots.
+- **First-Word Fall-Through (FWFT):** `assign data_o = mem[rd_ptr];` drives the head word continuously. This eliminates an extra read-latency cycle and lets `packet_switch_top` inspect `dest` before committing a pop.
+- **Simultaneous Read/Write Occupancy Update:**
+  ```systemverilog
+  case ({do_wr, do_rd})
+      2'b10:   count <= count + COUNT_W'(1); // Write only
+      2'b01:   count <= count - COUNT_W'(1); // Read only
+      default: ;                             // Both (2'b11) or neither (2'b00): hold count
+  endcase
+  ```
+- **Guard Against Overflow & Underflow:** `do_wr = valid_i && ready_o` and `do_rd = valid_o && ready_i` guarantee that writes are ignored when full and reads are ignored when empty.
+
+---
+
+### 5.3 `rtl/rr_arbiter.sv`
+
+Single-output-port **Round-Robin Arbiter** with a combinational one-hot grant output and a registered circular priority pointer.
+
+#### Parameters & Localparams
+
+| Name | Kind | Default / Formula | Description |
+|---|---|---|---|
+| `NUM_OF_FIFO` | `parameter int` | `4` | Number of competing input channels |
+| `PTR_WIDTH` | `localparam int` | `(NUM_OF_FIFO > 1) ? $clog2(NUM_OF_FIFO) : 1` (`2`) | Bit width of priority pointer `ptr` |
+
+#### Port Interface
+
+| Port Name | Direction | Width | Description |
+|---|---|---|---|
+| `clk` | `input` | `1` | System clock |
+| `rst` | `input` | `1` | Asynchronous active-high reset (`ptr <= '0`) |
+| `req_i` | `input` | `NUM_OF_FIFO` (`4`) | Active request bitmask from input FIFOs (`req_i[k]` = FIFO `k`) |
+| `grant_o` | `output` | `NUM_OF_FIFO` (`4`) | One-hot (or zero) combinational grant bitmask |
+
+#### Priority Scan Algorithm
+On every evaluation of `always_comb`:
+1. Initialize `grant_o = '0`, `next_ptr = ptr`, and scan index `p = ptr`.
+2. Iterate `NUM_OF_FIFO` times around the ring `p -> (p + 1) mod NUM_OF_FIFO`.
+3. The first index `p` where `req_i[p] == 1'b1` (and no earlier index has been granted, `grant_o == '0`) receives `grant_o[p] = 1'b1`, and `next_ptr` is set to `(p + 1) mod NUM_OF_FIFO` so the granted channel drops to lowest priority on the next clock cycle.
+4. If `req_i == '0`, `grant_o` remains `'0` and `next_ptr` holds `ptr`.
+5. On `posedge clk`, `always_ff` updates `ptr <= next_ptr`.
+
+#### Example Priority Progression (`NUM_OF_FIFO = 4`)
+
+| Cycle | Current `ptr` | `req_i[3:0]` (MSB→LSB: F3..F0) | Scan Order | `grant_o[3:0]` | Winner | `next_ptr` |
+|---|---|---|---|---|---|---|
+| 0 | `0` | `4'b1111` (all request) | `0, 1, 2, 3` | `4'b0001` | FIFO 0 | `1` |
+| 1 | `1` | `4'b1111` (all request) | `1, 2, 3, 0` | `4'b0010` | FIFO 1 | `2` |
+| 2 | `2` | `4'b1001` (F0, F3 request) | `2, 3, 0, 1` | `4'b1000` | FIFO 3 | `0` |
+| 3 | `0` | `4'b0000` (no requests) | `0, 1, 2, 3` | `4'b0000` | None | `0` (held) |
+| 4 | `0` | `4'b0110` (F1, F2 request) | `0, 1, 2, 3` | `4'b0010` | FIFO 1 | `2` |
+
+#### Why `grant_o` Must Be Combinational (Stale-Grant Misrouting Prevention)
+In an FWFT-buffered switch where `crossbar` directly wires `fifo_data_o` to `out_data_o`, registering `grant_o` inside `rr_arbiter` introduces a critical 1-cycle misrouting hazard:
+- Suppose `FIFO 0` holds word `A` (`dest = Out 0`) followed by word `B` (`dest = Out 1`).
+- If `grant_o` is registered, `u_arbiter[0]` latches `grant_o[0] = 1` at edge $T$. At edge $T+1$, word `A` is popped from `FIFO 0` — **simultaneously**, `u_arbiter[0]` still samples `req_i[0] == 1` (from word `A` just before the clock edge) and latches `grant_o[0] = 1` again for cycle $T+2$.
+- During cycle $T+2$, `FIFO 0` now exposes word `B` (`dest = Out 1`) on `fifo_data_o`, while the stale `grant_o[0] = 1` routes word `B` straight out of **`Out 0`**.
+- Making `grant_o` combinational eliminates this hazard completely: as soon as `FIFO 0` advances `rd_ptr` at edge $T+1$, `fifo_data_o` updates to word `B`, `req` updates immediately to request `Out 1`, and `u_arbiter[0]` immediately deasserts `grant_o[0]`.
+
+---
+
+### 5.4 `rtl/crossbar.sv`
+
+Purely combinational `N × N` bidirectional switching fabric implemented as a parameterized multiplexer array.
+
+#### Parameters
+
+| Name | Kind | Default | Description |
+|---|---|---|---|
+| `NUM_PORTS` | `parameter int` | `4` | Number of input FIFOs and output ports |
+| `DATA_WIDTH` | `parameter int` | `33` (overridden by `top`) | Word width in bits |
+
+#### Port Interface
+
+| Port Name | Direction | Width | Description |
+|---|---|---|---|
+| `in_data_i` | `input` | `NUM_PORTS * DATA_WIDTH` (`132`) | Flattened head words from input FIFOs `{fifo3, fifo2, fifo1, fifo0}` |
+| `in_valid_i` | `input` | `NUM_PORTS` (`4`) | `valid_o` flags from input FIFOs |
+| `out_ready_i` | `input` | `NUM_PORTS` (`4`) | External `ready` flags from output ports |
+| `grant_i` | `input` | `NUM_PORTS * NUM_PORTS` (`16`) | Flattened grant matrix `{arb3, arb2, arb1, arb0}` |
+| `out_data_o` | `output` | `NUM_PORTS * DATA_WIDTH` (`132`) | Flattened switch output words `{out3, out2, out1, out0}` |
+| `out_valid_o` | `output` | `NUM_PORTS` (`4`) | Switch output valid flags |
+| `in_ready_o` | `output` | `NUM_PORTS` (`4`) | Backpressure `ready` flags routed back to input FIFOs |
+
+#### Microarchitectural Mechanics
+```systemverilog
+always @(*) begin
+    out_data_o  = '0;
+    out_valid_o = '0;
+    in_ready_o  = '0;
+
+    for (int i = 0; i < NUM_PORTS; i = i + 1) begin
+        for (int j = 0; j < NUM_PORTS; j = j + 1) begin
+            if (grant_i[j * NUM_PORTS + i]) begin
+                out_data_o[j * DATA_WIDTH +: DATA_WIDTH] = in_data_i[i * DATA_WIDTH +: DATA_WIDTH];
+                out_valid_o[j] = in_valid_i[i];
+                in_ready_o[i]  = out_ready_i[j];
+            end
+        end
+    end
+end
+```
+- **Zero-Latch Guarantee:** All three outputs (`out_data_o`, `out_valid_o`, `in_ready_o`) are assigned `'0` unconditionally at the top of `always @(*)`. Any output port with no grant outputs `data = 0, valid = 0`; any input FIFO with no grant receives `ready = 0` and retains its head word.
+- **Indexed Part-Select (`+:`):** Standard range selection `[msb:lsb]` requires compile-time constants on both bounds. Using `[start +: width]` permits a loop-variable start index (`i * DATA_WIDTH` or `j * DATA_WIDTH`) with a constant compile-time slice width (`DATA_WIDTH`), synthesizing directly into clean 4:1 multiplexers per output bit.
+- **Bidirectional Routing:** Forward signals (`data`, `valid`) flow from index `i` (FIFO) to index `j` (output port); reverse flow control (`ready`) flows from index `j` (output port) back to index `i` (FIFO).
+- **Precondition on `grant_i`:** Relies on the row and column mutual-exclusion invariants established in [Section 3.3](#33-flattened-request--grant-matrix-mapping-16-bit) so that no two iterations write conflicting values to the same `out_data_o[j]` or `in_ready_o[i]`.
+
+---
+
+## 6. Cycle-by-Cycle Operational Trace
+
+Consider a 4-cycle sequence starting immediately after reset (`rst = 0`, all FIFOs empty, all arbiter pointers `ptr = 0`), with `out_ready_i = 4'b1011` (meaning **`Out 2` is stalled** with `ready = 0`, while `Out 0`, `Out 1`, and `Out 3` are ready):
+
+- **Cycle 0 (Ingress):**
+  - `In 0` writes word `W0` (`dest = 0`)
+  - `In 1` writes word `W1` (`dest = 0`) — *contends with `W0` for `Out 0`*
+  - `In 2` writes word `W2` (`dest = 2`) — *targets stalled `Out 2`*
+  - `In 3` writes word `W3` (`dest = 3`) — *uncontested*
+  - All 4 FIFOs have `count = 0 < 8`, so `in_ready_o = 4'b1111`. All 4 words are stored at rising edge `T1`.
+
+| Signal / State | Cycle 1 (after Edge `T1`) | Cycle 2 (after Edge `T2`) | Cycle 3 (after Edge `T3`, assume `out_ready_i` becomes `4'b1111`) |
+|---|---|---|---|
+| **FIFO Heads** | F0=`W0(d0)`, F1=`W1(d0)`, F2=`W2(d2)`, F3=`W3(d3)` | F0=`empty`, F1=`W1(d0)`, F2=`W2(d2)`, F3=`empty` | F0=`empty`, F1=`empty`, F2=`W2(d2)`, F3=`empty` |
+| **`fifo_valid_o[3:0]`** | `4'b1111` | `4'b0110` | `4'b0100` |
+| **`req[3:0]` (for Out 0)** | `4'b0011` (F0, F1) | `4'b0010` (F1) | `4'b0000` |
+| **`req[7:4]` (for Out 1)** | `4'b0000` | `4'b0000` | `4'b0000` |
+| **`req[11:8]` (for Out 2)** | `4'b0100` (F2) | `4'b0100` (F2) | `4'b0100` (F2) |
+| **`req[15:12]` (for Out 3)** | `4'b1000` (F3) | `4'b0000` | `4'b0000` |
+| **Arbiter `ptr` `[3:0]`** | `arb0=0, arb1=0, arb2=0, arb3=0` | `arb0=1, arb1=0, arb2=3, arb3=0` | `arb0=2, arb1=0, arb2=3, arb3=0` |
+| **`grant[3:0]` (Out 0)** | `4'b0001` (F0 wins) | `4'b0010` (F1 wins) | `4'b0000` |
+| **`grant[11:8]` (Out 2)** | `4'b0100` (F2 wins) | `4'b0100` (F2 wins) | `4'b0100` (F2 wins) |
+| **`grant[15:12]` (Out 3)** | `4'b1000` (F3 wins) | `4'b0000` | `4'b0000` |
+| **`out_valid_o[3:0]`** | `4'b1101` (Out 0=`W0`, Out 2=`W2`, Out 3=`W3`) | `4'b0101` (Out 0=`W1`, Out 2=`W2`) | `4'b0100` (Out 2=`W2`) |
+| **`out_ready_i[3:0]`** | `4'b1011` (`Out 2` stalled) | `4'b1011` (`Out 2` stalled) | `4'b1111` (all ready) |
+| **`fifo_ready_i[3:0]`** | `4'b1001` (F0 & F3 pop; F1 & F2 hold) | `4'b0010` (F1 pops; F2 holds) | `4'b0100` (F2 pops) |
+| **Words Transferred** | `W0` → Out 0, `W3` → Out 3 | `W1` → Out 0 | `W2` → Out 2 |
+
+At rising edge `T4`, all four FIFOs are empty and every word has reached its target output port with zero loss and exact ordering.
+
+---
+
+## 7. Repository Structure
+
+```text
+sv-packet-switch-dv/
+├── rtl/
+│   ├── sync_fifo.sv            # Parameterized synchronous FWFT FIFO (valid/ready)
+│   ├── rr_arbiter.sv           # Per-output round-robin arbiter (comb grant, reg ptr)
+│   ├── crossbar.sv             # Purely combinational bidirectional NxN crossbar
+│   └── packet_switch_top.sv    # Top-level 4x4 input-queued packet switch integration
+├── tb/                         # [Planned - Stage 3] cocotb + Verilator verification suite
+└── README.md                   # Project architecture & RTL specification
 ```
 
 ### Run Testbench
