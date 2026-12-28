@@ -112,13 +112,6 @@ The switch accepts incoming 33-bit words on up to four input ports simultaneousl
 
 The RTL cleanly partitions the hardware into two distinct structural paths:
 
-### Core Modules (`rtl/`)
-| File | Description |
-| :--- | :--- |
-| `sync_fifo.sv` | Parameterized synchronous FWFT FIFO (`WIDTH=32`, `DEPTH=8/16`) with `valid/ready` interface, simultaneous R/W support, and `full`/`empty` flags. |
-| `rr_arbiter.sv` | Per-output Round-Robin arbiter ensuring fairness (no starvation) with packet-level locking until the `last` beat handshake completes. |
-| `crossbar.sv` | Purely combinational 4x4 routing matrix connecting granted inputs to outputs and propagating downstream `ready` backpressure. |
-| `packet_switch_top.sv` | Top-level wrapper integrating 4 input FIFOs, header destination decoding, 4 arbiters, and the crossbar. |
 
 ---
 
