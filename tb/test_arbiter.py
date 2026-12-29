@@ -20,10 +20,9 @@ from cocotb.triggers import FallingEdge, RisingEdge
 
 # test with randomization
 @cocotb.test()
-async def test_random(dut):
-    """Verify flags and data integrity over 500 randomized cycles against a deque model."""
-    width = len(dut.data_i)
-    depth = 8
+async def test_rr_arbiter_random(dut):
+    """Verify flags and data integrity over 2000 randomized cycles against a deque model."""
+    n = len(dut.req_i)
     cycles = 2000
     seed = int(os.environ.get("SEED", "42"))
     rng = random.Random(seed)
