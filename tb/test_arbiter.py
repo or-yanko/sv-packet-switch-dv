@@ -28,5 +28,4 @@ async def test_rr_arbiter_random(dut):
     rng = random.Random(seed)
     dut._log.info(f"seed={seed}")
 
-    cocotb.start_soon(Clock(dut.clk, 10, "ns").start())
     # =============================>
