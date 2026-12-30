@@ -9,7 +9,6 @@
 
 SIM ?= verilator
 TOPLEVEL_LANG ?= verilog
-VERILOG_SOURCES += $(CURDIR)/../rtl/sync_fifo.sv
 COCOTB_TOPLEVEL = sync_fifo
 COCOTB_TEST_MODULES = test_sync_fifo
 EXTRA_ARGS += --trace --trace-structs
