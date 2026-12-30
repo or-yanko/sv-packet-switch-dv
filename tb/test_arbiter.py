@@ -44,7 +44,7 @@ async def test_rr_arbiter_random(dut):
     did_mid_rst = False  # did the riset check in the loop alredy happand yet
 
     # ====== check loop ======
-    for i in range(cycles):
+    for c in range(cycles):
         await FallingEdge(
             dut.clk
         )  # wait clock goes down (make sure clk state is down in the beggining of each test cycle)
