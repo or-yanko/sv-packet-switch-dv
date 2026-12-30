@@ -56,3 +56,21 @@ async def test_rr_arbiter_random(dut):
 
         # ==== calculate expected grant ====
         exp_grant = 0
+        next_ptr = ptr
+
+        for i in range(n):
+            indx = (ptr + i) % n
+            if (req >> indx) & 1:
+                exp_grant = 1 << indx
+                next_ptr = (indx + 1) % n
+                break
+
+        # ==== compare grant wire to logic====
+        phisical_grant = int(dut.grant_o.value)
+        assert (
+            phisical_grant == exp_grant
+        ), f"cycle {c}: req={req:0{n}b} ptr={ptr} exp={exp_grant:0{n}b} got={phisical_grant:0{n}b}"  # fail
+        ptr = next_ptr
+        await RisingEdge(dut.clk)  # wait for the clock goes up
+
+    dut._log.info("All randomized tests PASSED succesfully")
