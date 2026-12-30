@@ -47,6 +47,6 @@ async def test_rr_arbiter_random(dut):
     for i in range(cycles):
         await FallingEdge(
             dut.clk
-        )  # take clock down (make sure clk state is down in the beggining of each cycle)
+        )  # wait clock goes down (make sure clk state is down in the beggining of each test cycle)
 
     # =============================>
