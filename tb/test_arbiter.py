@@ -41,7 +41,6 @@ async def test_rr_arbiter_random(dut):
 
     # ====== vars ======
     ptr = 0  # store FF (inside rr_arbiter) expected value
-    did_mid_rst = False  # did the riset check in the loop alredy happand yet
 
     # ====== check loop ======
     for c in range(cycles):
