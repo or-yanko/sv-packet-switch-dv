@@ -9,7 +9,11 @@
 
 SIM ?= verilator
 TOPLEVEL_LANG ?= verilog
-COCOTB_TOPLEVEL = sync_fifo
-COCOTB_TEST_MODULES = test_sync_fifo
+DUT ?= sync_fifo
+
+VERILOG_SOURCES += ../rtl/$(DUT).sv
+COCOTB_TOPLEVEL = $(DUT)
+COCOTB_TEST_MODULES = test_$(DUT)
+SIM_BUILD = sim_build/$(DUT)
 EXTRA_ARGS += --trace --trace-structs
 include $(shell cocotb-config --makefiles)/Makefile.sim
