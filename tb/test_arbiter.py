@@ -1,9 +1,3 @@
-    n = len(dut.req_i)
-    cycles = 2000
-    seed = int(os.environ.get("SEED", "42"))
-    rng = random.Random(seed)
-    dut._log.info(f"seed={seed}")
-    cocotb.start_soon(
         Clock(dut.clk, 10, "ns").start()
     )  # start a 10ns period clock (100MHz) in background
 
