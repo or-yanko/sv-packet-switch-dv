@@ -17,5 +17,3 @@
         ), f"cycle {c}: req={req:0{n}b} ptr={ptr} exp={exp_grant:0{n}b} got={phisical_grant:0{n}b}"  # fail
         ptr = next_ptr
         await RisingEdge(dut.clk)  # wait for the clock goes up
-
-    dut._log.info("All randomized tests PASSED succesfully")
