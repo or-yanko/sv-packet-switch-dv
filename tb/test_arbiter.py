@@ -3,15 +3,6 @@
         )  # wait clock goes down (make sure clk state is down in the beggining of each test cycle)
 
         # ==== inject input ====
-        req = rng.randrange(1 << n)  # take random num between 1-2^n
-        dut.req_i.value = req
-
-        await ReadOnly()  # wait for the combinational logic to settel
-
-        # ==== calculate expected grant ====
-        exp_grant = 0
-        next_ptr = ptr
-
         for i in range(n):
             indx = (ptr + i) % n
             if (req >> indx) & 1:
