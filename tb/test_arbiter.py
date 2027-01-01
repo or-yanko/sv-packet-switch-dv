@@ -1,19 +1,3 @@
-        Clock(dut.clk, 10, "ns").start()
-    )  # start a 10ns period clock (100MHz) in background
-
-    # ====== reset values ======
-    dut.rst.value = 1
-    dut.req_i.value = 0
-    for _ in range(2):  # keep reset active for 2 clock cycles
-        await RisingEdge(dut.clk)
-    await FallingEdge(dut.clk)  # take the clock down
-    dut.rst.value = 0  # deassert reset
-
-    # ====== vars ======
-    ptr = 0  # store FF (inside rr_arbiter) expected value
-
-    # ====== check loop ======
-    for c in range(cycles):
         await FallingEdge(
             dut.clk
         )  # wait clock goes down (make sure clk state is down in the beggining of each test cycle)
